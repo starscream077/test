@@ -165,7 +165,12 @@ body::after { /* film grain */
 .nav.is-scrolled, .nav.is-open { background: rgba(4, 7, 18, .78); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); border-color: var(--line); }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; height: var(--nav-h); }
 .brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; font: 600 1rem/1 var(--f-display); letter-spacing: .01em; }
+.brand-text { white-space: nowrap; }
 .brand-text span { color: var(--cyan); }
+/* full name where it fits, first name on small phones, just the HY badge in the tiniest gallery header */
+@media (max-width: 379px) { .brand-last { display: none; } }
+@media (max-width: 520px) { .g-top .brand-last { display: none; } }
+@media (max-width: 359px) { .g-top .brand-text { display: none; } }
 .brand-mark {
   position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
   font: 700 .72rem/1 var(--f-display); letter-spacing: .02em;
@@ -620,6 +625,10 @@ body::after { /* film grain */
 
   .hero-grid { grid-template-columns: 1fr; }
   .hero-visual { position: absolute; z-index: -1; top: calc(var(--nav-h) - 10px); right: -22vw; width: 78vw; max-width: 520px; opacity: .45; }
+  /* The planet bleeds off the right edge on purpose. Clip it inside the hero: phone browsers ignore
+     overflow on <body>, so otherwise the page gets wider than the screen and the nav buttons slide off it. */
+  .hero { overflow-x: clip; }
+  @supports not (overflow: clip) { .hero { overflow: hidden; } }
   .float-tag { display: none; }
   .hud { grid-template-columns: repeat(2, 1fr); }
   .hud-item:nth-child(3) { border-left: 0; }
