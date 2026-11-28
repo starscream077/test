@@ -37,8 +37,8 @@ person:
 
 links:
   email: "hemanth.krishna1@gmail.com"
-  linkedin: ""        # e.g. "https://www.linkedin.com/in/your-handle/"  (buttons stay hidden while empty)
-  credly: ""          # e.g. "https://www.credly.com/users/your-handle"
+  linkedin: "https://www.linkedin.com/in/hemanthyerasuri"     # buttons stay hidden while empty
+  credly: "https://www.credly.com/users/hemanth-gopalakrishna-yerasuri/badges/credly"
   resume: "assets/resume/Hemanth_Yerasuri_Resume.pdf"   # download buttons hide until this file exists
 
 about:
@@ -252,8 +252,10 @@ hobbies:
   - { id: animation,   name: "Animations & Videos", text: "Creating animations and cutting videos: storytelling, frame by frame.", icon: clapperboard }
 
 # ----------------------------------------------------------------------------- photos
-# Your photos live in assets/photos/. On deploy they are resized to WebP, stripped of
-# all metadata (incl. GPS) and the settings below are applied to the published copies.
+# Put your originals in photos-src/ (never committed or published) and run
+#   python3 scripts/build.py
+# It writes resized WebP copies to assets/photos/ with all camera metadata (incl. GPS)
+# removed and the settings below applied. Commit assets/photos/ and push.
 photos:
   watermark:
     enabled: true
@@ -263,3 +265,7 @@ photos:
     size: 0.022                # text height as a fraction of the photo width
     thumbnails: false          # true = also watermark the small previews
   copyright_metadata: true     # embed Artist + Copyright (invisible) in published photos
+  captions:                    # optional: file name (without extension) → caption
+    # IMG_0010: "Sunrise over the bay"
+    # Without an entry, "03_kyoto-fushimi-inari.heic" is captioned "Kyoto Fushimi Inari";
+    # camera names such as IMG_0010 get no caption.

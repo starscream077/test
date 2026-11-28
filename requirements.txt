@@ -1,0 +1,7 @@
+# Local build tools. One-time setup:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# scripts/build.py uses .venv automatically once it exists.
+jinja2
+pyyaml
+pillow
+pillow-heif   # opens iPhone .heic/.heif photos

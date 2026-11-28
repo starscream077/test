@@ -4,8 +4,8 @@ window.SITE_CONFIG = {
     "user": "hemanth.krishna1",
     "domain": "gmail.com"
   },
-  "linkedin": "",
-  "credly": "",
+  "linkedin": "https://www.linkedin.com/in/hemanthyerasuri",
+  "credly": "https://www.credly.com/users/hemanth-gopalakrishna-yerasuri/badges/credly",
   "resume": "assets/resume/Hemanth_Yerasuri_Resume.pdf",
   "careerStart": "2016-01-01T09:00:00+05:30"
 };

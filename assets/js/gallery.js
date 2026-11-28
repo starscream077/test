@@ -7,6 +7,7 @@
   const photos = (window.PHOTO_MANIFEST && window.PHOTO_MANIFEST.photos) || [];
   const ROOT = document.documentElement.dataset.root || ""; // "../" inside /k8s/, /route/, /cockpit/
   const u = (path) => ROOT + path;
+  const label = (p, i) => p.title || `Photo ${i + 1}`; // camera-named files have no caption
   const grid = document.getElementById("grid");
   const box = document.getElementById("lightbox");
   const lbImg = document.getElementById("lb-img");
@@ -37,10 +38,10 @@
       btn.type = "button";
       btn.className = "shot";
       btn.style.setProperty("--d", i % 6);
-      btn.setAttribute("aria-label", `Open photo: ${p.title}`);
+      btn.setAttribute("aria-label", `Open photo: ${label(p, i)}`);
 
       const img = document.createElement("img");
-      img.alt = p.title;
+      img.alt = label(p, i);
       img.loading = "lazy";
       img.decoding = "async";
       if (p.w && p.h) { img.width = p.w; img.height = p.h; } // reserves space, no layout jump
@@ -72,7 +73,7 @@
     const next = new Image();
     next.onload = next.onerror = () => {
       lbImg.src = u(p.src);
-      lbImg.alt = p.title;
+      lbImg.alt = label(p, current);
       lbImg.classList.remove("is-swapping");
     };
     next.src = u(p.src);

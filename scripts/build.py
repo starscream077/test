@@ -3,20 +3,24 @@
 Site builder: one content file, four site modes.
 
   python3 scripts/build.py
-      Renders every mode (/, /k8s/, /route/, /cockpit/) from content/resume.yaml,
-      writes assets/js/config.js and the photo list. Run after editing content.
+      Renders every mode (/, /k8s/, /route/, /cockpit/) from content/resume.yaml and
+      writes assets/js/config.js. Then turns your originals in photos-src/ into web copies
+      in assets/photos/: resized WebP, all camera metadata (incl. GPS) removed, watermarked,
+      plus the photo list. Commit assets/photos/; photos-src/ never leaves your computer.
 
   python3 scripts/build.py --dist _site
-      Production build (GitHub Actions runs this): everything above, then copies the
-      site into _site/ with web-optimised, watermarked photos. Your originals are
-      never published and all photo metadata (incl. GPS) is stripped.
+      Everything above, then copies the publishable site into _site/ (GitHub Actions runs
+      this; it has no photos-src/, so it publishes the committed photos as they are).
 
-Requires:  pip install jinja2 pyyaml        (+ pillow for --dist)
+Requires:  jinja2 + pyyaml, and for photos pillow (+ pillow-heif for iPhone HEIC).
+One-time setup:  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+When .venv/ exists, this script switches to it by itself.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -24,6 +28,12 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
+
+# Use the project's .venv when there is one (it has pillow-heif for iPhone HEIC photos).
+_VENV = Path(__file__).resolve().parent.parent / ".venv"
+_VENV_PY = _VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+if _VENV_PY.exists() and Path(sys.prefix).resolve() != _VENV.resolve():
+    os.execv(str(_VENV_PY), [str(_VENV_PY), *sys.argv])
 
 try:
     import yaml
@@ -36,19 +46,28 @@ except ImportError:
     sys.exit("Jinja2 is required:  pip install jinja2")
 try:
     from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageStat
-except ImportError:  # only needed for --dist and image sizes
+except ImportError:  # only needed to process photos
     Image = None
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "content"
 TEMPLATES = ROOT / "templates"
-PHOTO_DIR = ROOT / "assets" / "photos"
+PHOTO_SRC = ROOT / "photos-src"         # your originals: git-ignored, never published
+CACHE_FILE = PHOTO_SRC / ".build-cache.json"
+PHOTO_DIR = ROOT / "assets" / "photos"   # generated web copies (commit these)
 PHOTO_URL = "assets/photos"
+GENERATED = {"full", "thumb", "manifest.js"}
 ICONS_FILE = CONTENT / "icons.json"
 FONT_FILE = ROOT / "scripts" / "fonts" / "DMSans-Medium.ttf"
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
-FULL_MAX, THUMB_MAX = 2000, 640
-NOT_PUBLISHED = {".git", ".github", "scripts", "content", "templates", "_site", "README.md", ".gitignore", "node_modules", "__pycache__"}
+HEIF_EXTS = {".heic", ".heif"}
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".tif", ".tiff"} | HEIF_EXTS
+FULL_PIXELS, FULL_LONG = 3_000_000, 4096   # full size ≈ 3 MP (2000×1500 at 4:3); panoramas up to 4096 px wide
+THUMB_BOX, THUMB_SHORT = 640, 360          # previews fit 640 px but keep ≥ 360 px on the short side
+PIPELINE = 2                                # bump to re-process every photo
+CAMERA_WORDS = {"img", "dsc", "dscf", "dscn", "pxl", "mvimg", "pano", "dji", "gopr", "wa", "hdr", "edit", "edited",
+                "burst", "cover", "copy", "image", "photo", "pic", "screenshot", "snapchat", "whatsapp"}
+NOT_PUBLISHED = {".git", ".github", "scripts", "content", "templates", "photos-src", "_site", "README.md",
+                 "requirements.txt", ".gitignore", "node_modules", "__pycache__"}
 LUCIDE = "https://cdn.jsdelivr.net/npm/lucide-static@1.82.0/icons/{}.svg"
 SIMPLE_ICONS = "https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/{}.svg"
 
@@ -432,14 +451,15 @@ def write_config(c):
 
 
 # ============================================================================ photos
+# Originals live in photos-src/ (git-ignored: never committed, never published).
+# The build writes web copies to assets/photos/full/ + thumb/ + manifest.js, and those are
+# what you commit. GitHub Actions only copies them, so it never sees an original.
 def natural_key(path):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", path.name)]
 
 
 def find_photos():
-    if not PHOTO_DIR.is_dir():
-        return []
-    return sorted((p for p in PHOTO_DIR.iterdir()
+    return sorted((p for p in PHOTO_SRC.iterdir()
                    if p.is_file() and p.suffix.lower() in IMAGE_EXTS and not p.name.startswith((".", "_"))), key=natural_key)
 
 
@@ -449,33 +469,33 @@ def title_from(name):
     return " ".join(w.capitalize() if w.islower() else w for w in re.split(r"[\s._-]+", stem) if w)
 
 
-def oriented_size(path):
-    if Image is None:
-        return None, None
-    try:
-        with Image.open(path) as im:
-            w, h = im.size
-            return (h, w) if im.getexif().get(0x0112) in (5, 6, 7, 8) else (w, h)
-    except Exception:
-        return None, None
+def photo_title(path, captions):
+    """Caption from photos.captions in resume.yaml, else from the file name. Camera names (IMG_0042) get none."""
+    for key in (path.name.lower(), path.stem.lower()):
+        if key in captions:
+            return str(captions[key] or "").strip()
+    words = [t for t in re.findall(r"[a-z]+", path.stem.lower()) if len(t) > 1 and t not in CAMERA_WORDS]
+    return title_from(path.name) if words else ""
+
+
+def fit_full(w, h):
+    """About 3 MP (2000×1500 for a 4:3 photo); panoramas keep their height and go up to FULL_LONG wide."""
+    s = min(1.0, (FULL_PIXELS / (w * h)) ** 0.5, FULL_LONG / max(w, h))
+    return max(1, round(w * s)), max(1, round(h * s))
+
+
+def fit_thumb(w, h):
+    """Fits THUMB_BOX, but keeps at least THUMB_SHORT px on the short side so panoramas stay sharp in square frames."""
+    s = min(1.0, max(THUMB_BOX / max(w, h), THUMB_SHORT / min(w, h)))
+    return max(1, round(w * s)), max(1, round(h * s))
 
 
 def write_manifest(entries, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     body = json.dumps({"count": len(entries), "photos": entries}, indent=2, ensure_ascii=False)
-    out.write_text("/* AUTO-GENERATED by scripts/build.py. Do not edit by hand.\n"
-                   "   Add or remove photos in assets/photos/, then run: python3 scripts/build.py */\n"
+    out.write_text("/* GENERATED by scripts/build.py from photos-src/. Do not edit by hand.\n"
+                   "   Add or remove photos in photos-src/, then run: python3 scripts/build.py */\n"
                    f"window.PHOTO_MANIFEST = {body};\n", encoding="utf-8")
-
-
-def build_local_manifest():
-    entries = []
-    for p in find_photos():
-        w, h = oriented_size(p)
-        url = f"{PHOTO_URL}/{quote(p.name)}"
-        entries.append({"id": p.name, "title": title_from(p.name), "src": url, "thumb": url, "w": w, "h": h})
-    write_manifest(entries, PHOTO_DIR / "manifest.js")
-    print(f"photo list: {len(entries)} photo(s) in assets/photos/")
 
 
 def to_web_mode(im):
@@ -489,7 +509,8 @@ def to_web_mode(im):
 def apply_watermark(im, wm):
     """Small, semi-transparent text mark with a soft shadow; switches to dark text on bright corners."""
     w, h = im.size
-    font = ImageFont.truetype(str(FONT_FILE), max(12, round(w * float(wm.get("size", 0.022)))))
+    ref = min(w, round(h * 4 / 3))  # = width for normal photos; panoramas size the mark by their height
+    font = ImageFont.truetype(str(FONT_FILE), max(12, round(ref * float(wm.get("size", 0.022)))))
     text = wm.get("text") or ""
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     l, t, r, b = probe.textbbox((0, 0), text, font=font)
@@ -511,10 +532,117 @@ def apply_watermark(im, wm):
     return out if im.mode == "RGBA" else out.convert("RGB")
 
 
-def build_dist(out, c, fl):
-    if Image is None:
-        sys.exit("Pillow is required for --dist builds:  pip install pillow")
-    render_site(c, fl)
+def process_photo(p, stem, job):
+    """One original -> watermarked full-size WebP + small preview, with all camera metadata removed."""
+    with Image.open(p) as src:
+        if getattr(src, "is_animated", False):  # animated GIF/WebP: published as-is
+            name = f"{stem}{p.suffix.lower()}"
+            shutil.copy2(p, PHOTO_DIR / "full" / name)
+            url = f"{PHOTO_URL}/full/{quote(name)}"
+            return {"src": url, "thumb": url, "w": src.size[0], "h": src.size[1]}, [f"full/{name}"]
+        icc = src.info.get("icc_profile")
+        im = to_web_mode(ImageOps.exif_transpose(src))
+    size = fit_full(*im.size)
+    full = im.resize(size, Image.Resampling.LANCZOS, reducing_gap=3.0) if size != im.size else im.copy()
+    size = fit_thumb(*full.size)
+    thumb = full.resize(size, Image.Resampling.LANCZOS) if size != full.size else full.copy()
+    if job["wm"]:
+        full = apply_watermark(full, job["wm"])
+        if job["wm"].get("thumbnails"):
+            thumb = apply_watermark(thumb, job["wm"])
+    extra = {"icc_profile": icc} if icc else {}  # colour profile only: no GPS, camera, dates or XMP
+    if job["exif"]:
+        extra["exif"] = job["exif"]
+    fname = f"{stem}.webp"
+    for img, sub, quality in ((full, "full", 82), (thumb, "thumb", 76)):
+        img.info.clear()
+        img.save(PHOTO_DIR / sub / fname, "WEBP", quality=quality, method=5, **extra)
+    return ({"src": f"{PHOTO_URL}/full/{quote(fname)}", "thumb": f"{PHOTO_URL}/thumb/{quote(fname)}",
+             "w": full.width, "h": full.height, "tw": thumb.width}, [f"full/{fname}", f"thumb/{fname}"])
+
+
+def sync_photos(c):
+    """photos-src/ -> assets/photos/. Only new or changed photos are processed; removed ones are deleted."""
+    stray = [n.name for n in PHOTO_DIR.iterdir() if n.name not in GENERATED and not n.name.startswith(".")] if PHOTO_DIR.is_dir() else []
+    if stray:
+        print(f"  ! assets/photos/ only holds generated files. Move these to photos-src/ (they are not published): {', '.join(stray)}", file=sys.stderr)
+    if not PHOTO_SRC.is_dir():
+        print("photos: no photos-src/ folder here, so the photos already in assets/photos/ are kept as they are")
+        return
+    sources = find_photos()
+    if sources and Image is None:
+        sys.exit("Pillow is needed to process photos. One-time setup (see README → Photos):\n"
+                 "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt")
+    if any(p.suffix.lower() in HEIF_EXTS for p in sources):
+        try:
+            from pillow_heif import register_heif_opener
+        except ImportError:
+            sys.exit("HEIC photos need pillow-heif. One-time setup (build.py then uses .venv automatically):\n"
+                     "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt")
+        register_heif_opener()
+
+    settings = c.get("photos", {}) or {}
+    wm = settings.get("watermark", {}) or {}
+    wm = wm if wm.get("enabled") and wm.get("text") else None
+    name = c["person"]["name"]
+    exif = None
+    if settings.get("copyright_metadata", True):
+        exif = Image.Exif()
+        exif[0x013B] = name                                                    # Artist
+        exif[0x8298] = f"Copyright {datetime.now().year} {name}. All rights reserved."  # Copyright (EXIF text is ASCII-only)
+        exif = exif.tobytes()
+    job = {"wm": wm, "exif": exif}
+    sig = json.dumps([PIPELINE, FULL_PIXELS, FULL_LONG, THUMB_BOX, THUMB_SHORT, wm, name, exif and exif.hex()], sort_keys=True, default=str)
+    captions = {str(k).lower(): v for k, v in (settings.get("captions") or {}).items()}
+
+    try:
+        cache = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    old = cache.get("photos", {}) if cache.get("sig") == sig else {}
+    for sub in ("full", "thumb"):
+        (PHOTO_DIR / sub).mkdir(parents=True, exist_ok=True)
+
+    entries, done, used, made, untitled = [], {}, set(), 0, []
+    for p in sources:
+        stem = p.stem if p.stem.lower() not in used else f"{p.stem}-{p.suffix.lstrip('.').lower()}"
+        used.add(stem.lower())
+        st = p.stat()
+        key = {"size": st.st_size, "mtime": st.st_mtime_ns, "stem": stem}
+        prev = old.get(p.name)
+        if prev and all(prev.get(k) == v for k, v in key.items()) and all((PHOTO_DIR / f).is_file() for f in prev["files"]):
+            entry, files = prev["entry"], prev["files"]
+        else:
+            try:
+                entry, files = process_photo(p, stem, job)
+            except Exception as exc:  # one bad file shouldn't stop the build
+                print(f"  ! skipped {p.name}: {exc}", file=sys.stderr)
+                continue
+            made += 1
+            print(f"  ✓ {p.name} → {Path(files[0]).name} ({entry['w']}×{entry['h']}{', watermarked' if wm else ''})")
+        done[p.name] = dict(key, entry=entry, files=files)
+        title = photo_title(p, captions)
+        if not title:
+            untitled.append(p.stem)
+        entries.append({"id": Path(files[0]).name, "title": title, **entry})
+
+    keep = {f for v in done.values() for f in v["files"]}
+    removed = 0
+    for sub in ("full", "thumb"):
+        for f in (PHOTO_DIR / sub).iterdir():
+            if f.is_file() and f"{sub}/{f.name}" not in keep:
+                f.unlink()
+                removed += 1
+    write_manifest(entries, PHOTO_DIR / "manifest.js")
+    CACHE_FILE.write_text(json.dumps({"sig": sig, "photos": done}, indent=1), encoding="utf-8")
+    print(f"photos: {len(entries)} in the gallery ({made} processed, {len(entries) - made} unchanged"
+          f"{f', {removed} old file(s) removed' if removed else ''})")
+    if untitled:
+        print(f"  tip: no caption for {', '.join(untitled)}. Add one under photos → captions in content/resume.yaml,\n"
+              f"       e.g.  {untitled[0]}: \"Sunrise over the bay\"   (or rename the file, e.g. 01_sunrise-over-the-bay.heic)")
+
+
+def build_dist(out):
     out = out.resolve()
     if out == ROOT or ROOT.is_relative_to(out):
         sys.exit(f"Refusing to build into {out}: choose a dedicated output folder such as _site")
@@ -523,72 +651,23 @@ def build_dist(out, c, fl):
 
     def ignore(directory, names):
         dpath = Path(directory).resolve()
-        skip = set()
         if dpath == ROOT:
-            skip |= {n for n in names if n in NOT_PUBLISHED or n == out.name or (n.startswith(".") and n != ".nojekyll")}
-        if dpath == PHOTO_DIR:
-            skip |= set(names)
-        return skip
+            return {n for n in names if n in NOT_PUBLISHED or n == out.name or (n.startswith(".") and n != ".nojekyll")}
+        if dpath == PHOTO_DIR:  # generated web copies only, never a stray original
+            return {n for n in names if n not in GENERATED}
+        return set()
 
     shutil.copytree(ROOT, out, ignore=ignore)
-    settings = c.get("photos", {}) or {}
-    wm = settings.get("watermark", {}) or {}
-    use_wm = bool(wm.get("enabled")) and bool(wm.get("text"))
-    exif_bytes = None
-    if settings.get("copyright_metadata", True):
-        name = c["person"]["name"]
-        exif = Image.Exif()
-        exif[0x013B] = name                                                    # Artist
-        exif[0x8298] = f"Copyright {datetime.now().year} {name}. All rights reserved."  # Copyright (EXIF text is ASCII-only)
-        exif_bytes = exif.tobytes()
-
-    dest = out / PHOTO_URL
-    (dest / "full").mkdir(parents=True, exist_ok=True)
-    (dest / "thumb").mkdir(parents=True, exist_ok=True)
-    entries, used = [], set()
-    for p in find_photos():
-        stem = p.stem if p.stem.lower() not in used else f"{p.stem}-{p.suffix.lstrip('.')}"
-        used.add(stem.lower())
-        fname = f"{stem}.webp"
-        try:
-            with Image.open(p) as src:
-                if getattr(src, "is_animated", False):  # keep animated GIF/WebP as-is
-                    shutil.copy2(p, dest / "full" / p.name)
-                    url = f"{PHOTO_URL}/full/{quote(p.name)}"
-                    entries.append({"id": p.name, "title": title_from(p.name), "src": url, "thumb": url, "w": src.size[0], "h": src.size[1]})
-                    continue
-                icc = src.info.get("icc_profile")
-                im = to_web_mode(ImageOps.exif_transpose(src))
-                full = im.copy()
-                full.thumbnail((FULL_MAX, FULL_MAX), Image.Resampling.LANCZOS)
-                thumb = full.copy()
-                thumb.thumbnail((THUMB_MAX, THUMB_MAX), Image.Resampling.LANCZOS)
-                if use_wm:
-                    full = apply_watermark(full, wm)
-                    if wm.get("thumbnails"):
-                        thumb = apply_watermark(thumb, wm)
-                extra = {"icc_profile": icc} if icc else {}
-                if exif_bytes:
-                    extra["exif"] = exif_bytes
-                full.save(dest / "full" / fname, "WEBP", quality=82, method=5, **extra)
-                thumb.save(dest / "thumb" / fname, "WEBP", quality=76, method=5, **extra)
-        except Exception as exc:  # one bad file shouldn't break the deploy
-            print(f"  ! skipped {p.name}: {exc}", file=sys.stderr)
-            continue
-        entries.append({"id": p.name, "title": title_from(p.name), "src": f"{PHOTO_URL}/full/{quote(fname)}",
-                        "thumb": f"{PHOTO_URL}/thumb/{quote(fname)}", "w": full.width, "h": full.height, "tw": thumb.width})
-        print(f"  ✓ {p.name} → {fname} ({full.width}×{full.height}{', watermarked' if use_wm else ''})")
-    write_manifest(entries, dest / "manifest.js")
-    print(f"Built site into {out} with {len(entries)} optimised photo(s).")
+    count = len(list((out / PHOTO_URL / "full").glob("*"))) if (out / PHOTO_URL / "full").is_dir() else 0
+    print(f"Built site into {out} ({count} photo(s)).")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dist", metavar="DIR", type=Path, help="production build into DIR (needs Pillow)")
+    ap.add_argument("--dist", metavar="DIR", type=Path, help="also copy the publishable site into DIR (GitHub Actions uses _site)")
     args = ap.parse_args()
     resume, flavor = load_content()
+    render_site(resume, flavor)
+    sync_photos(resume)
     if args.dist:
-        build_dist(args.dist, resume, flavor)
-    else:
-        render_site(resume, flavor)
-        build_local_manifest()
+        build_dist(args.dist)

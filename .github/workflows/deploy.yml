@@ -1,4 +1,5 @@
-# Builds the site (incl. optimised photos + photo manifest) and deploys it to GitHub Pages.
+# Builds the site and deploys it to GitHub Pages. Photos are processed on your computer
+# (scripts/build.py, from photos-src/) and committed, so this only copies assets/photos/.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -27,9 +28,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install build dependencies
-        run: pip install pillow jinja2 pyyaml
+        run: pip install jinja2 pyyaml
 
-      - name: Build all modes + optimise & watermark photos
+      - name: Build all modes
         run: python scripts/build.py --dist _site
 
       - uses: actions/configure-pages@v6

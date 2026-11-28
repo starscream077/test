@@ -1,3 +1,8 @@
+# Your original photos: never committed (they'd be downloadable at full size from GitHub)
+photos-src/
+
+# Local tools and build output
+.venv/
 _site/
 __pycache__/
 .DS_Store
