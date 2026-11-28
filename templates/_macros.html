@@ -1,0 +1,63 @@
+{# Shared building blocks for every mode. #}
+
+{% macro head(c, mode, root, fonts, title, description, scripts, og=True) -%}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta name="theme-color" content="{{ mode.color }}">
+  <meta name="color-scheme" content="{{ mode.scheme }}">
+{% if og %}
+  <!-- TIP: once deployed, make og:image an absolute URL, e.g. https://<user>.github.io/assets/og/{{ mode.key }}.png -->
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:image" content="{{ root }}assets/og/{{ mode.key }}.png">
+  <meta name="twitter:card" content="summary_large_image">
+{% endif %}
+  <link rel="icon" href="{{ root }}assets/favicons/{{ mode.key }}.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?{{ fonts }}&display=swap">
+  <link rel="stylesheet" href="{{ root }}assets/css/{{ mode.key }}.css">
+  <link rel="stylesheet" href="{{ root }}assets/css/modes.css">
+  <script>document.documentElement.classList.replace("no-js", "js");</script>
+{% for s in scripts %}
+  <script src="{{ root }}{{ s }}" defer></script>
+{% endfor %}
+{%- endmacro %}
+
+{# Mode selector (top right of every nav): 4 icons on desktop, one button + 2×2 picker on phones. #}
+{% macro switcher(modes) -%}
+{% set cur = modes|selectattr("current")|first %}
+    <div class="mode-switch" role="group" aria-label="Site mode">
+{% for m in modes %}
+      <a class="mode{{ ' is-current' if m.current }}" href="{{ m.href }}" data-mode="{{ m.key }}" data-label="{{ m.name }}" aria-label="{{ m.name }} mode"{% if m.current %} aria-current="page"{% endif %}><svg class="ico"><use href="#i-{{ m.icon }}"/></svg></a>
+{% endfor %}
+    </div>
+    <button class="mode-btn" type="button" aria-expanded="false" aria-controls="mode-sheet" aria-label="Change site mode (now {{ cur.name }})"><svg class="ico"><use href="#i-{{ cur.icon }}"/></svg></button>
+    <div class="mode-sheet" id="mode-sheet" hidden>
+      <p class="mode-sheet-title">View this site as</p>
+      <div class="mode-grid">
+{% for m in modes %}
+        <a class="mode-tile mt-{{ m.key }}{{ ' is-current' if m.current }}" href="{{ m.href }}" data-mode="{{ m.key }}"{% if m.current %} aria-current="page"{% endif %}><span class="mt-sw"><svg class="ico"><use href="#i-{{ m.icon }}"/></svg></span><span class="mt-name">{{ m.name }}</span></a>
+{% endfor %}
+      </div>
+    </div>
+{%- endmacro %}
+
+{% macro data_count(value, suffix="", prefix="", plain=False) -%}
+<span class="sr-only">{{ prefix }}{{ value }}{{ suffix }}</span><span aria-hidden="true" data-count="{{ value }}"{% if suffix %} data-suffix="{{ suffix }}"{% endif %}{% if prefix %} data-prefix="{{ prefix }}"{% endif %}{% if plain %} data-plain{% endif %}>{{ prefix }}{{ value if plain else value|num }}{{ suffix }}</span>
+{%- endmacro %}
+
+{% macro lightbox() -%}
+<dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
+  <button class="lb-btn lb-close" type="button" aria-label="Close viewer"><svg class="ico"><use href="#i-x"/></svg></button>
+  <button class="lb-btn lb-nav lb-prev" type="button" aria-label="Previous photo"><svg class="ico"><use href="#i-chevron-left"/></svg></button>
+  <figure class="lb-figure">
+    <img id="lb-img" alt="">
+    <figcaption><span id="lb-title"></span><span class="lb-count" id="lb-count"></span></figcaption>
+  </figure>
+  <button class="lb-btn lb-nav lb-next" type="button" aria-label="Next photo"><svg class="ico"><use href="#i-chevron-right"/></svg></button>
+</dialog>
+{%- endmacro %}

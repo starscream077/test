@@ -1,0 +1,406 @@
+{% import "_macros.html" as m %}
+{% set p = c.person %}
+{% set stat = {} %}{% for s in c.stats + c.impact %}{% set _ = stat.update({s.id: s}) %}{% endfor %}
+<!doctype html>
+<html lang="en" class="no-js" data-root="{{ root }}">
+<head>
+{{ m.head(c, mode, root, fonts, p.display ~ " · " ~ p.badge ~ " · " ~ p.title, p.description,
+          ["assets/js/config.js", "assets/photos/manifest.js", "assets/js/core.js", "assets/js/route.js"]) }}
+  <script type="application/ld+json">
+{{ d.ld_json|safe }}
+  </script>
+</head>
+<body>
+<!--SPRITE-->
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ================================================================ NAV -->
+<nav class="nav" id="nav" aria-label="Primary">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="{{ p.display }}, back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <span class="brand-text">{{ p.first|lower }}<b>.</b>{{ p.last|lower }}</span>
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#payload">Payload</a></li>
+      <li><a href="#route">Route</a></li>
+      <li><a href="#stack">Stack</a></li>
+      <li><a href="#trust">Certs</a></li>
+      <li><a href="#acks">Awards</a></li>
+      <li><a href="#ports">Off-duty</a></li>
+      <li><a class="nav-cta" href="#connect">Connect</a></li>
+    </ul>
+{{ m.switcher(modes) }}
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle menu">
+      <svg class="ico ico-open"><use href="#i-menu"/></svg><svg class="ico ico-close"><use href="#i-x"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ================================================================ HERO -->
+<header class="hero" id="top" data-key="top">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow reveal"><span class="led"></span>traceroute -n career.{{ p.first|lower }}.cloud</p>
+      <h1 class="hero-name reveal" style="--d:1">
+        <span>{{ p.first }}</span>
+        <span class="hn-mid">{{ p.middle }}</span>
+        <span class="hn-last">{{ p.last }}<span class="wire" aria-hidden="true"><i></i></span></span>
+      </h1>
+      <p class="hero-role reveal" style="--d:2">
+        {{ p.title }}, routing
+        <span class="sr-only">{{ p.focus|join(", ") }}.</span>
+        <span class="typed" aria-hidden="true" data-words="{{ p.focus|join('|') }}">{{ p.focus[0] }}</span><span class="caret" aria-hidden="true"></span>
+      </p>
+      <p class="hero-lede reveal" style="--d:3">{{ f.lede|md }}</p>
+      <div class="hero-cta reveal" style="--d:4">
+        <a class="btn btn-primary" href="#route"><svg class="ico"><use href="#i-route"/></svg>Trace the route</a>
+        <a class="btn btn-ghost" data-link="resume" href="{{ root }}{{ c.links.resume }}" download><svg class="ico"><use href="#i-download"/></svg>Download résumé</a>
+      </div>
+    </div>
+    <div class="trace card reveal" style="--d:2">
+      <p class="trace-head">traceroute to <b>cloud-native</b> (☁), 30 hops max, 60 byte packets</p>
+      <ol class="trace-list">
+{% for e in d.chron %}
+        <li style="--i:{{ loop.index0 }}"{% if e.get('current') %} class="now"{% endif %}><span class="t-hop">{{ loop.index }}</span><span class="t-host">{{ f.hops[e.id].host }}</span><span class="t-rtt">{{ e.start|year }}</span><span class="t-note">{{ f.hops[e.id].note }}</span></li>
+{% endfor %}
+      </ol>
+      <svg class="mini-route" viewBox="0 0 600 110" aria-hidden="true">
+        <path id="mini-path" class="mr-line" d="{{ f.mini.path }}"/>
+        <g class="mr-nodes">
+{% for n in f.mini.nodes %}
+          <circle{% if loop.last %} class="mr-now"{% endif %} cx="{{ n.x }}" cy="{{ n.y }}" r="{{ 9 if loop.last else 7 }}"/>
+{% endfor %}
+        </g>
+        <g class="mr-pkt"><circle r="11" opacity=".22"/><circle r="5.5"/>
+          <animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .25 1"><mpath href="#mini-path"/></animateMotion>
+        </g>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================================================================ PAYLOAD / NUMBERS -->
+{% set bcls = ["b-big b-signal", "b-wide b-packet", "b-ink", "b-ack"] %}
+<section class="section" id="payload" data-key="numbers">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>payload · decoded</p>
+      <h2 class="sec-title">Every packet carries <em>a payload</em></h2>
+    </header>
+    <div class="bento" data-stagger>
+{% for s in c.stats %}
+      <article class="b {{ bcls[loop.index0] if loop.index0 < 4 else 'b-sm' }} reveal">
+        <p class="b-field">{{ f.fields[s.id] }}</p>
+        <p class="b-num">{{ m.data_count(s.value, s.suffix) }}</p>
+        <p class="b-label">{{ s.label|plain }}</p>
+{% if loop.first %}
+        <svg class="b-net" viewBox="0 0 300 160" aria-hidden="true">
+          <g class="b-net-links"><path d="M40 120 L110 60 L190 100 L260 40 M110 60 L150 20 M190 100 L230 140 M40 120 L120 140 L190 100"/></g>
+          <g class="b-net-nodes"><circle cx="40" cy="120" r="6"/><circle cx="110" cy="60" r="8"/><circle cx="190" cy="100" r="7"/><circle cx="260" cy="40" r="6"/><circle cx="150" cy="20" r="5"/><circle cx="230" cy="140" r="5"/><circle cx="120" cy="140" r="5"/></g>
+        </svg>
+{% endif %}
+      </article>
+{% endfor %}
+{% for s in c.impact %}
+      <article class="b b-sm reveal">
+        <p class="b-field">{{ f.fields[s.id] }}</p>
+        <p class="b-num">{{ m.data_count(s.value, s.suffix) }}</p>
+        <p class="b-label">{{ s.label|plain }}</p>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ HEADER / ABOUT -->
+{% set kn = c.kubestronaut.certs|length %}
+<section class="section" id="header" data-key="about">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>packet header · RFC 791-ish</p>
+      <h2 class="sec-title">Decoded: <em>who's on the wire</em></h2>
+    </header>
+    <div class="hdr-layout">
+      <figure class="pkt-hdr card reveal">
+        <div class="bits" aria-hidden="true"><span>0</span><span>4</span><span>8</span><span>16</span><span>19</span><span>31</span></div>
+        <div class="hdr-grid">
+          <div class="f" style="--s:4"><b>Version</b><span>{% if stat.get('years') %}{{ stat['years'].value }}{{ stat['years'].suffix }} yrs{% else %}v4{% endif %}</span></div>
+          <div class="f" style="--s:4"><b>IHL</b><span>Telco</span></div>
+          <div class="f" style="--s:8"><b>Type of Service</b><span>{{ p.focus[0] }}</span></div>
+          <div class="f wide-sm" style="--s:16"><b>Total Length</b><span>{% if stat.get('clusters') %}{{ stat['clusters'].value }}{{ stat['clusters'].suffix }} clusters{% endif %}{% if stat.get('nodes') %} · {{ stat['nodes'].value }}{{ stat['nodes'].suffix }} nodes{% endif %}</span></div>
+          <div class="f wide-sm" style="--s:16"><b>Identification</b><span>{{ p.display|slug }}</span></div>
+          <div class="f" style="--s:3"><b>Flags</b><span>DF</span></div>
+          <div class="f" style="--s:13"><b>Fragment Offset</b><span>0 · one focus</span></div>
+          <div class="f" style="--s:8"><b>TTL</b><span>∞ curiosity</span></div>
+          <div class="f" style="--s:8"><b>Protocol</b><span>Kubernetes</span></div>
+          <div class="f wide-sm" style="--s:16"><b>Header Checksum</b><span class="ok">{{ kn }}/{{ kn }} certs ✓ verified</span></div>
+          <div class="f wide" style="--s:32"><b>Source Address</b><span>{{ p.city }}, {{ p.country_code }} · {{ p.coords }}</span></div>
+          <div class="f wide" style="--s:32"><b>Destination Address</b><span>production clusters, wherever they run</span></div>
+          <div class="f wide-sm" style="--s:24"><b>Options</b><span>bare-metal · BGP · mTLS · automation</span></div>
+          <div class="f pad" style="--s:8"><b>Padding</b><span>coffee</span></div>
+        </div>
+      </figure>
+      <div class="hdr-copy reveal" style="--d:1">
+{% for para in c.about %}
+        <p{% if loop.first %} class="big"{% endif %}>{{ para|md }}</p>
+{% endfor %}
+        <ul class="facts">{% for x in f.facts %}<li><svg class="ico"><use href="#{{ x.icon|iref }}"/></svg>{{ x.text }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ ROUTE / CAREER -->
+{% macro pts(e) -%}
+{% if e.get("highlights") %}
+            <div class="stats">{% for h in e.highlights %}<span><b>{{ h.value }}</b> {{ h.label }}</span>{% endfor %}</div>
+{% endif %}
+{% if e.get("groups") %}
+{% for g in e.groups %}
+            <p class="pts-group">{{ g.name }}</p>
+            <ul class="pts">{% for pt in g.points %}<li>{{ pt|hl }}</li>{% endfor %}</ul>
+{% endfor %}
+{% elif e.get("points") %}
+            <ul class="pts">{% for pt in e.points %}<li>{{ pt|hl }}</li>{% endfor %}</ul>
+{% endif %}
+{% if e.get("tags") %}
+            <ul class="tags">{% for t in e.tags %}<li>{{ t }}</li>{% endfor %}</ul>
+{% endif %}
+{%- endmacro %}
+<section class="section route-sec" id="route" data-key="career">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>the route · scroll to send the packet</p>
+      <h2 class="sec-title">{{ d.chron|length|words|capitalize }} hops from <em>Telco to Cloud</em></h2>
+      <p class="sec-sub">Every hop forwarded the packet a little further, from RF and embedded systems to 5G cores and hyperscale OpenShift.</p>
+    </header>
+    <div class="route" data-route>
+      <svg class="route-svg" aria-hidden="true"><path class="route-bg"/><path class="route-fg"/></svg>
+      <span class="route-pkt" aria-hidden="true"></span>
+      <ol class="hops">
+{% for e in d.chron %}
+        <li class="hop{{ ' is-now' if e.get('current') }}" data-side="{{ 'left' if loop.index0 % 2 == 0 else 'right' }}">
+          <div class="hop-node"><span>{{ loop.index }}</span></div>
+          <article class="hop-card card reveal">
+            <header class="hop-head">
+              <p class="hop-meta"><span class="hop-no">HOP {{ '%02d'|format(loop.index) }}</span><span class="hop-host">{{ f.hops[e.id].host }}</span></p>
+              <span class="rtt{{ ' live' if e.get('current') }}">{% if e.get('current') %}<span class="led"></span>{% endif %}{{ e.start }} → {{ 'now' if e.get('current') else e.end }}</span>
+            </header>
+            <h3>{{ e.role if e.kind == 'job' else e.degree }}</h3>
+            <p class="org">{{ e.org if e.kind == 'job' else e.school }} · {{ e.city }}</p>
+{% if e.kind == 'edu' and e.get('note') %}
+            <p class="hop-note">{{ e.note }}</p>
+{% endif %}
+{{ pts(e) }}
+{% if e.kind == 'edu' and e.research %}
+{% set hop_no = loop.index %}
+            <div class="subhops">
+              <p class="subhops-title"><svg class="ico"><use href="#i-git-fork"/></svg>Side routes during the degree</p>
+{% for r in e.research %}
+              <div class="subhop">
+                <header class="hop-head">
+                  <p class="hop-meta"><span class="hop-no">HOP {{ '%02d'|format(hop_no) }}.{{ loop.index }}</span><span class="hop-host">{{ f.hops[r.id].host }}</span></p>
+                  <span class="rtt">{{ r.start }} → {{ r.end }}</span>
+                </header>
+                <h4>{{ r.role }}</h4>
+                <p class="org">{{ r.org }} · {{ r.city }}</p>
+{{ pts(r) }}
+              </div>
+{% endfor %}
+            </div>
+{% endif %}
+          </article>
+        </li>
+{% endfor %}
+        <li class="hop hop-dest" data-side="{{ 'left' if d.chron|length % 2 == 0 else 'right' }}">
+          <div class="hop-node dest"><svg class="ico"><use href="#i-cloud"/></svg></div>
+          <article class="hop-card dest-card reveal">
+            <p class="hop-meta"><span class="hop-no">NEXT HOP</span><span class="hop-host">you?</span></p>
+            <h3>Destination: cloud-native ☁</h3>
+            <p>The packet is still in flight. If you're building something that needs to stay up, <a href="#connect">let's connect</a>.</p>
+          </article>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ STACK / SKILLS -->
+<section class="section" id="stack" data-key="skills">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>protocol stack · not RFC-compliant</p>
+      <h2 class="sec-title">Encapsulated, <em>layer by layer</em></h2>
+      <p class="sec-sub">My working stack, from bare metal at the bottom to delivery at the top.</p>
+    </header>
+    <ol class="layers" data-stagger>
+{% for L in f.layers %}
+      <li class="layer reveal" style="--n:{{ f.layers|length - loop.index0 }}; --c:var(--{{ L.color }})">
+        <span class="l-no">{{ L.id }}</span>
+        <div class="l-txt"><h3>{{ L.name }}</h3><p>{{ L.desc }}</p></div>
+        <ul class="chips">
+{% for it in L.list %}
+          <li>{% if it.get('icon') %}<svg class="ico"><use href="#{{ it.icon|iref }}"/></svg>{% endif %}{{ it.name }}</li>
+{% endfor %}
+{% for x in L.extra %}
+          <li>{{ x }}</li>
+{% endfor %}
+        </ul>
+      </li>
+{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ TRUST / CERTS -->
+<section class="section" id="trust" data-key="certs">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>trust store</p>
+      <h2 class="sec-title">Certificates in <em>the trust store</em></h2>
+      <p class="sec-sub">The full chain lives on Credly &amp; LinkedIn.</p>
+    </header>
+    <div class="k-topo card reveal">
+      <svg class="topo" viewBox="0 0 520 380" role="img" aria-label="{{ p.badge }} hub connected to {{ c.kubestronaut.certs|map(attribute='code')|join(', ') }}">
+        <defs>
+{% for t in f.topo %}
+          <path id="sp{{ loop.index0 }}" d="M260 190 L{{ t.x }} {{ t.y }}"/>
+{% endfor %}
+        </defs>
+        <g class="topo-ring"><circle cx="260" cy="190" r="135"/></g>
+        <g class="topo-spokes">{% for t in f.topo %}<use href="#sp{{ loop.index0 }}"/>{% endfor %}</g>
+        <g class="topo-pkts">
+{% for t in f.topo %}
+          <circle r="5"><animateMotion dur="2.4s" begin="-{{ ((loop.index0 * 2.4 / f.topo|length))|round(2) }}s" repeatCount="indefinite"><mpath href="#sp{{ loop.index0 }}"/></animateMotion></circle>
+{% endfor %}
+        </g>
+        <g class="topo-hub"><circle cx="260" cy="190" r="66"/><use href="#b-kubernetes" x="232" y="146" width="56" height="56"/><text x="260" y="226" text-anchor="middle">{{ p.badge }}</text></g>
+{% for t in f.topo %}
+        <g class="topo-leaf"><circle cx="{{ t.x }}" cy="{{ t.y }}" r="36"/><text x="{{ t.x }}" y="{{ t.y + 5 }}" text-anchor="middle">{{ t.code }}</text></g>
+{% endfor %}
+      </svg>
+      <div class="k-copy">
+        <p class="eyebrow"><svg class="ico"><use href="#b-cncf"/></svg>{{ c.kubestronaut.issuer }}</p>
+        <h3>{{ p.badge }}</h3>
+        <p class="k-desc">{{ c.kubestronaut.description|md }} One hub, {{ c.kubestronaut.certs|length|words }} links, all up.</p>
+        <ul class="k-list">{% for k in c.kubestronaut.certs %}<li><b>{{ k.code }}</b>{{ k.name }}</li>{% endfor %}</ul>
+        <a class="btn btn-ghost btn-sm" data-link="credly" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-credly"/></svg>Verify on Credly<svg class="ico"><use href="#i-arrow-up-right"/></svg></a>
+      </div>
+    </div>
+    <div class="cert-row" data-stagger>
+{% for x in c.certifications %}
+      <article class="cert card reveal" style="--c:{{ x.color }}">
+        <span class="cert-logo"><svg class="ico"><use href="#{{ x.icon|iref }}"/></svg></span>
+        <div><h3>{{ x.name if ' ' in x.code else x.code }}</h3><p>{{ x.issuer if ' ' in x.code else x.name }}{% if x.get('note') %} · {{ x.note }}{% endif %}</p></div>
+        <span class="trusted"><svg class="ico"><use href="#i-badge-check"/></svg>trusted</span>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ ACKS / AWARDS -->
+{% set acol = {"Spotlight": "var(--signal)", "Appreciate": "var(--violet)", "Applaud": "var(--packet)", "Celebrate": "var(--sun)", "Business": "var(--ack)"} %}
+<section class="section" id="acks" data-key="awards">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>ACKs received · {{ d.award_total }} packets · {{ d.award_team }} shared with the crew</p>
+      <h2 class="sec-title">Acknowledged, <em>with thanks</em></h2>
+      <p class="sec-sub">Recognised for delivering under pressure, and for the human side of engineering too: empathy, coordination and showing up for the crew.</p>
+    </header>
+    <div class="acks" data-stagger>
+{% for a in d.awards %}
+      <article class="ack{{ ' ack-feature' if a.get('featured') }} card reveal" style="--c:{{ acol.get(a.program, 'var(--signal)') }}">
+        <span class="ack-stamp">{{ 'WINNER' if a.get('featured') else 'ACK' }}</span>
+        <span class="ack-ico"><svg class="ico"><use href="#{{ a.icon|iref }}"/></svg></span>
+        <p class="ack-seq">seq={{ a.seq }} · {{ a.tag }}{% if a.get('featured') %} · arrived first{% endif %}{% if a.get('team') %}<span class="ack-team">team</span>{% endif %}</p>
+        <h3>{{ a.title }}</h3>
+        <p>{{ a.reason|md }}</p>
+      </article>
+{% endfor %}
+    </div>
+    <p class="more reveal" data-link-wrap><a data-link="linkedin" href="#" target="_blank" rel="noopener">Also on LinkedIn <svg class="ico"><use href="#i-arrow-up-right"/></svg></a></p>
+  </div>
+</section>
+
+<!-- ================================================================ PORTS / HOBBIES -->
+<section class="section" id="ports" data-key="hobbies">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow"><span class="led"></span>nmap -sV {{ p.first|lower }} --off-duty</p>
+      <h2 class="sec-title">Listening on <em>a few side ports</em></h2>
+    </header>
+    <div class="port-grid">
+{% for h in c.hobbies if h.get('photos') %}
+      <a class="port port-photo card reveal" href="gallery.html" target="_blank" rel="noopener" data-photo-card>
+        <div class="photo-stage" aria-hidden="true"><span class="wire-line"></span><div class="photo-stack"></div></div>
+        <div class="port-body">
+          <p class="port-no"><b>{{ f.ports[h.id].port }}</b>/tcp <span class="open">open</span> <span class="svc">{{ f.ports[h.id].svc }}</span></p>
+          <h3><svg class="ico"><use href="#{{ h.icon|iref }}"/></svg>{{ h.name }}</h3>
+          <p>{{ h.text }}</p>
+          <span class="hint hint-hover">Hover to capture a few random frames</span>
+          <span class="hint hint-touch">A few random frames from the capture</span>
+          <span class="port-cta">Open the full capture <svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+        </div>
+      </a>
+{% endfor %}
+{% for h in c.hobbies if not h.get('photos') %}
+      <article class="port card reveal"{% if d.space.hobbies[h.id].anim %} data-anim="{{ d.space.hobbies[h.id].anim }}"{% endif %}>
+        <p class="port-no"><b>{{ f.ports[h.id].port }}</b>/tcp <span class="open">open</span> <span class="svc">{{ f.ports[h.id].svc }}</span></p>
+        <h3><svg class="ico"><use href="#{{ h.icon|iref }}"/></svg>{{ h.name }}</h3>
+        <p>{{ h.text }}</p>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ CONNECT / CONTACT -->
+<section class="section" id="connect" data-key="contact">
+  <div class="container">
+    <div class="connect card reveal">
+      <div class="hs" aria-hidden="true">
+        <div class="hs-ends"><span>you</span><span>{{ p.first|lower }}</span></div>
+        <svg viewBox="0 0 360 250">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+          <line class="hs-pole" x1="30" y1="0" x2="30" y2="250"/><line class="hs-pole" x1="330" y1="0" x2="330" y2="250"/>
+          <path class="hs-a a1" pathLength="1" d="M30 40 L330 85" marker-end="url(#arr)"/>
+          <path class="hs-a a2" pathLength="1" d="M330 105 L30 150" marker-end="url(#arr)"/>
+          <path class="hs-a a3" pathLength="1" d="M30 170 L330 215" marker-end="url(#arr)"/>
+          <text class="hs-t t1" x="180" y="52" text-anchor="middle">SYN</text>
+          <text class="hs-t t2" x="180" y="118" text-anchor="middle">SYN-ACK</text>
+          <text class="hs-t t3" x="180" y="182" text-anchor="middle">ACK ✓</text>
+        </svg>
+      </div>
+      <div class="connect-copy">
+        <p class="eyebrow"><span class="led"></span>establish a connection</p>
+        <h2 class="sec-title">Let's complete <em>the handshake.</em></h2>
+        <p class="sec-sub">Cloud platforms, bare-metal automation, Kubernetes networking, or which rocket launch you're watching next.</p>
+        <div class="email-row">
+          <a class="email" data-link="email" href="#connect"><svg class="ico"><use href="#i-mail"/></svg><span data-email-text>Send me an email</span></a>
+          <button class="copy-btn" type="button" data-copy-email aria-label="Copy email address"><svg class="ico ico-copy"><use href="#i-copy"/></svg><svg class="ico ico-done"><use href="#i-check"/></svg></button>
+        </div>
+        <div class="connect-links">
+          <a class="btn btn-ghost" data-link="linkedin" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-linkedin"/></svg>LinkedIn</a>
+          <a class="btn btn-ghost" data-link="credly" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-credly"/></svg>Credly</a>
+          <a class="btn btn-primary" data-link="resume" href="{{ root }}{{ c.links.resume }}" download><svg class="ico"><use href="#i-download"/></svg>Résumé</a>
+        </div>
+        <p class="loc"><svg class="ico"><use href="#i-map-pin"/></svg>{{ p.city }}, {{ p.country }} · {{ p.timezone }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p><b>FIN, ACK</b> · © <span data-year>{{ year }}</span> {{ p.name }}</p>
+    <a class="to-top" href="#top"><svg class="ico"><use href="#i-arrow-up"/></svg>Back to hop 0</a>
+  </div>
+</footer>
+</body>
+</html>

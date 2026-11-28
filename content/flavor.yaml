@@ -1,0 +1,131 @@
+# =============================================================================
+#  flavor.yaml · OPTIONAL theme jokes, keyed by the ids in resume.yaml.
+#  Nothing here is résumé content. If you add a new job, cert or hobby and skip
+#  this file, every theme still renders it with sensible generated defaults.
+# =============================================================================
+
+space:                       # Mission Control  ( / )
+  lede: "10+ years across Telco and Cloud. I bring **bare-metal fleets** online with Redfish & Metal3 and help keep **240+ production OpenShift clusters** in a stable orbit."
+  stats:
+    clusters: { channel: "CH-01 · Clusters", icon: boxes }
+    nodes:    { channel: "CH-02 · Nodes", icon: server }
+    builds:   { channel: "CH-03 · Launches", icon: rocket }
+    years:    { channel: "CH-04 · Flight time", icon: timer }
+  missions:                  # codename chip + icon per job / degree / research role
+    verizon:         { code: "Op · Hyperscale", icon: cloud }
+    nokia:           { code: "Op · 5G Core", icon: radio-tower }
+    tcs:             { code: "Op · Ground Control", icon: list-checks }
+    sastra:          { code: "Flight Academy", icon: graduation-cap }
+    sastra-research: { code: "Op · Sensor Net", icon: cpu }
+    calcutta:        { code: "Op · Particle Link", icon: atom }
+  kubestronaut_patches:      # the five small patches around the Kubestronaut patch
+    CKA:  { top: "KUBERNETES",   bottom: "ADMINISTRATOR", band: "#326ce5", edge: "#0c1d52" }
+    CKAD: { top: "KUBERNETES",   bottom: "APP DEVELOPER", band: "#0e9aa7", edge: "#053a40" }
+    CKS:  { top: "KUBERNETES",   bottom: "SECURITY",      band: "#c43a4f", edge: "#3d0b14" }
+    KCNA: { top: "CLOUD NATIVE", bottom: "ASSOCIATE",     band: "#6d4ce0", edge: "#21114d" }
+    KCSA: { top: "CLOUD NATIVE", bottom: "SECURITY",      band: "#d48a1f", edge: "#3f2604" }
+  patches:                   # embroidered patch per certification
+    aws-saa:   { top: "AMAZON WEB SERVICES", bottom: "SOLUTIONS ARCHITECT", edge: "#0f1520", band: "#232f3e", text: "#ff9900", icon_color: "#ff9900", title: "Solutions Architect – Associate" }
+    rhce:      { top: "RED HAT CERTIFIED", bottom: "ENGINEER · RHCE", edge: "#3d0000", band: "#cc0000", text: "#ffffff", icon_color: "#ffffff", title: "RHCE" }
+    rhcsa:     { top: "RED HAT CERTIFIED", bottom: "SYS ADMIN · RHCSA", edge: "#050505", band: "#1b1b1f", text: "#ff4d4d", icon_color: "#ee0000", title: "RHCSA" }
+    gcp-genai: { top: "GOOGLE CLOUD", bottom: "GENERATIVE AI LEADER", edge: "#0b2658", band: "#1a73e8", text: "#ffffff", icon_color: "#ffffff", google_ring: true }
+  hobbies:
+    aerospace: { text: "Aircraft, rockets and the instruments that fly them. Probably why this site has a mission control.", anim: fly }
+    sbc:       { anim: blink }
+    animation: { anim: clap }
+
+k8s:                         # Control Plane  ( /k8s/ )
+  lede: "10+ years across Telco and Cloud. I provision **bare-metal fleets** with Redfish & Metal3 and keep **240+ production OpenShift clusters** reconciled to their desired state."
+  metrics:
+    clusters:    { metric: "openshift_clusters_operated_total", icon: boxes }
+    nodes:       { metric: "baremetal_nodes_provisioned_total", icon: server }
+    builds:      { metric: "clusters_built_from_baremetal", icon: rocket }
+    years:       { metric: 'experience_years{domain="telco,cloud"}', icon: timer }
+    certs:       { metric: "kubestronaut_certs_active", icon: shield-check }
+    tickets:     { metric: "ticket_resolution_time", icon: zap, prefix: "−" }
+    mops:        { metric: "mop_generation_speedup", icon: file-text }
+    maintenance: { metric: "maintenance_window_duration", icon: gauge, prefix: "−" }
+  conditions:
+    platforms:  { type: "PlatformsAtScale", reason: "OperatingAtScale" }
+    baremetal:  { type: "BareMetalProvisioned", reason: "BuildTeam" }
+    network:    { type: "NetworkNative", reason: "TelcoRoots" }
+    automation: { type: "ToilAutomated", reason: "AutomateEverything" }
+  rollouts:
+    verizon:         { resource: "deployment.apps/verizon-data-services", containers: "build-team, cloud-ops", labels: ["app=openshift", "provisioner=metal3", "bmc=redfish", "lang=go", "ci=gitlab", "cd=argocd", "net=bgp,mtls"] }
+    nokia:           { resource: "deployment.apps/nokia-solutions-and-networks", containers: "ims, 5g-core", labels: ["nf=ims", "nf=5g-core", "infra=openstack", "infra=openshift", "proto=sip,diameter", "spec=3gpp"] }
+    tcs:             { resource: "deployment.apps/tata-consultancy-services", labels: ["test=selenium", "alm=hp", "type=automation"] }
+    sastra:          { resource: "initContainer/education" }
+    sastra-research: { resource: "job.batch/sastra-research", labels: ["mcu=arm7-lpc2148", "radio=zigbee", "bus=uart"] }
+    calcutta:        { resource: "job.batch/cbm-fair-gbt", labels: ["project=cbm-fair", "tool=xilinx", "task=timing-analysis"] }
+  cronjobs:
+    photography: { resource: "cronjob/travel-photography", schedule: "@every-trip" }
+    aerospace:   { resource: "cronjob/aerospace-avionics", schedule: "@always" }
+    sbc:         { resource: "cronjob/sbc-side-quests", schedule: "0 22 * * FRI" }
+    animation:   { resource: "cronjob/animations-and-videos", schedule: "@weekly" }
+
+route:                       # Packet Journey  ( /route/ )
+  lede: "10+ years and {hops} hops from Telco cores to cloud control planes. Today I bring **bare-metal fleets** online and help keep **240+ production OpenShift clusters** reachable."
+  fields:
+    clusters: "clusters.operated"
+    nodes: "nodes.provisioned"
+    builds: "clusters.built"
+    years: "years.on_the_wire"
+    certs: "certs.kubernetes"
+    tickets: "tickets.resolution"
+    mops: "mops.generation"
+    maintenance: "maintenance.window"
+  hops:
+    sastra:          { host: "sastra.thanjavur", note: "M.Tech · research" }
+    sastra-research: { host: "sastra-lab.thanjavur" }
+    calcutta:        { host: "calcutta-univ.kolkata" }
+    tcs:             { host: "tcs.hyderabad", note: "System Engineer" }
+    nokia:           { host: "nokia.chennai", note: "IMS · 5G core" }
+    verizon:         { host: "verizon.hyderabad", note: "OpenShift @ scale" }
+  facts:
+    - { icon: boxes, text: "240+ production OpenShift clusters" }
+    - { icon: server, text: "Redfish · Metal3 · iDRAC · iLO" }
+    - { icon: network, text: "F5 SPK · Aspen Mesh · NetApp" }
+    - { icon: workflow, text: "GitLab CI/CD · ArgoCD · AI POCs" }
+  layers:                    # protocol-stack view of the skills (top to bottom)
+    - { id: L7, name: "Observe & deliver", desc: "CI/CD, GitOps & observability", color: violet, categories: [cicd, obs] }
+    - { id: L6, name: "Automate", desc: "Languages, scripting & tooling", color: signal, categories: [lang], items: ["Custom Go/Python tooling"] }
+    - { id: L5, name: "Platform", desc: "Cloud & container platforms", color: sky, categories: [platform] }
+    - { id: L4, name: "Transport & security", desc: "How services talk, safely", color: ack, items: ["TCP/IP", "mTLS", "HTTP", "DNS"] }
+    - { id: L3, name: "Network", desc: "Routing & addressing", color: sun, items: ["BGP", "IPv4/IPv6"] }
+    - { id: L2, name: "Signalling", desc: "The Telco roots", color: packet, items: ["SIP", "DIAMETER"], extra: ["3GPP", "IMS · 5G"] }
+    - { id: L1, name: "Bare metal & OS", desc: "Where every packet starts", color: ink, items: ["Redfish", "Metal3", "iDRAC", "iLO"], categories: [os] }
+  ports:
+    photography: { port: 35, svc: "35mm" }
+    aerospace:   { port: 747, svc: "jumbo" }
+    sbc:         { port: 3141, svc: "π" }
+    animation:   { port: 24, svc: "fps" }
+
+cockpit:                     # Flight Deck  ( /cockpit/ )
+  lede: "10+ years across Telco and Cloud. I bring **bare-metal fleets** online with Redfish & Metal3 and help keep **240+ production OpenShift clusters** flying straight and level."
+  gauges:                    # max = full-scale value of each dial
+    clusters: { label: "CLUSTERS · OPS", caption: "Production OpenShift clusters operated & supported", max: 280 }
+    nodes:    { label: "NODES · BARE METAL", caption: "Brought online with Redfish & Metal3", max: 1800 }
+    builds:   { label: "CLUSTER BUILDS", caption: "Large-scale clusters deployed from bare metal", max: 20 }
+    years:    { label: "YEARS · FLIGHT TIME", caption: "Across Telco & Cloud engineering", max: 12 }
+  eicas:
+    tickets:     { label: "TKT RES TIME", prefix: "▼", note: "Faster troubleshooting via custom Go tooling" }
+    mops:        { label: "MOP GEN SPEED", prefix: "×", suffix: "", note: "Template framework for Methods of Procedure" }
+    maintenance: { label: "MX WINDOW", prefix: "▼", note: "Shorter maintenance windows with a site-isolation tool" }
+    certs:       { label: "K8S CERTS", note: "CKA · CKAD · CKS · KCNA · KCSA" }
+  systems_status:
+    platforms:  { label: "PLATFORMS", state: "NORM" }
+    baremetal:  { label: "BARE METAL", state: "NORM" }
+    network:    { label: "NETWORK", state: "NORM" }
+    automation: { label: "AUTOPILOT", state: "ENGD" }
+  legs:                      # 5-letter waypoint + airport code per job / degree / research role
+    verizon:         { wpt: "VZDSH", airport: "VOHS" }
+    nokia:           { wpt: "NOKIA", airport: "VOMM" }
+    tcs:             { wpt: "TCSHY", airport: "VOHS" }
+    sastra:          { wpt: "SSTRA", note: "Flight school: signals, protocols, and the first look at things that fly." }
+    sastra-research: { wpt: "WSNET" }
+    calcutta:        { wpt: "CBMFR", airport: "VECC" }
+  cabin:
+    photography: { sys: "CAM SYS", state: "AVAIL" }
+    aerospace:   { sys: "ATC", state: "CLEARED FOR TAKEOFF", text: "Aircraft, rockets and the instruments that fly them. Probably why this site has a cockpit." }
+    sbc:         { sys: "AVIONICS BAY", state: "BENCH TEST" }
+    animation:   { sys: "IFE", state: "NOW SHOWING" }

@@ -1,0 +1,44 @@
+{% import "_macros.html" as m %}
+{% set p = c.person %}
+<!doctype html>
+<html lang="en" class="no-js" data-root="{{ root }}">
+<head>
+{{ m.head(c, mode, root, fonts, "Camera Log · " ~ p.display, "Travel & photography by " ~ p.display ~ ": frames recorded between flights.",
+          ["assets/photos/manifest.js", "assets/js/gallery.js"], og=False) }}
+</head>
+<body>
+<!--SPRITE-->
+<div class="scanlines" aria-hidden="true"></div>
+
+<header class="g-top container">
+  <a class="brand" href="index.html" aria-label="Back to {{ p.display }}'s home page">
+    <span class="brand-call">{{ p.first[0] }}{{ p.last[0] }}-01</span><span class="brand-sub">{{ p.badge|upper }}</span>
+  </a>
+  <a class="btn btn-ghost btn-sm" href="index.html"><svg class="ico"><use href="#i-arrow-left"/></svg>Return to cockpit</a>
+</header>
+
+<main class="container">
+  <section class="g-hero">
+    <p class="kicker"><span>CAM</span>External camera log</p>
+    <h1 class="sec-title">Frames from <em>the field</em></h1>
+    <p class="sec-sub">Travel, light and the occasional lucky moment, recorded between flights.</p>
+    <div class="g-controls">
+      <span class="g-count"><b id="g-count">0</b> FEEDS RECORDED</span>
+      <button class="btn btn-ghost btn-sm" id="shuffle" type="button"><svg class="ico"><use href="#i-shuffle"/></svg>Shuffle</button>
+    </div>
+  </section>
+  <div class="g-grid" id="grid" aria-label="Photo gallery"></div>
+  <p class="g-empty" id="g-empty" hidden>NO FEEDS · Drop photos into <code>assets/photos/</code> and run <code>python3 scripts/build.py</code>.</p>
+  <noscript><p class="g-empty">The gallery needs JavaScript enabled.</p></noscript>
+</main>
+
+{{ m.lightbox() }}
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p>END OF CAMERA LOG · © <span id="year">{{ year }}</span> {{ p.name }} · all photos © the photographer</p>
+    <a class="to-top" href="index.html"><svg class="ico"><use href="#i-arrow-left"/></svg>Return to cockpit</a>
+  </div>
+</footer>
+</body>
+</html>

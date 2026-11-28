@@ -1,0 +1,46 @@
+{% import "_macros.html" as m %}
+{% set p = c.person %}
+<!doctype html>
+<html lang="en" class="no-js" data-root="{{ root }}">
+<head>
+{{ m.head(c, mode, root, fonts, "Photo Log · " ~ p.display, "Travel & photography by " ~ p.display ~ ": frames collected between deployments.",
+          ["assets/photos/manifest.js", "assets/js/starfield.js", "assets/js/gallery.js"], og=False) }}
+</head>
+<body class="gallery-page">
+<!--SPRITE-->
+<canvas id="starfield" aria-hidden="true"></canvas>
+<div class="nebula" aria-hidden="true"></div>
+
+<header class="g-top container">
+  <a class="brand" href="index.html" aria-label="Back to {{ p.display }}'s home page">
+    <span class="brand-mark" aria-hidden="true">{{ p.first[0] }}{{ p.last[0] }}</span>
+    <span class="brand-text">{{ p.first }}<span>.{{ p.last[0] }}</span></span>
+  </a>
+  <a class="btn btn-ghost btn-sm" href="index.html"><svg class="ico"><use href="#i-arrow-left"/></svg>Mission control</a>
+</header>
+
+<main class="container">
+  <section class="g-hero">
+    <p class="kicker"><span class="idx">06</span>Off-Duty · Photo Log</p>
+    <h1 class="section-title">Frames from <em>the field</em></h1>
+    <p class="section-sub">Travel, light and the occasional lucky moment, collected between deployments.</p>
+    <div class="g-controls">
+      <span class="g-count"><b id="g-count">0</b> frames</span>
+      <button class="btn btn-ghost btn-sm" id="shuffle" type="button"><svg class="ico"><use href="#i-shuffle"/></svg>Shuffle</button>
+    </div>
+  </section>
+  <div class="g-grid" id="grid" aria-label="Photo gallery"></div>
+  <p class="g-empty" id="g-empty" hidden>No frames in the log yet. Drop photos into <code>assets/photos/</code> and run <code>python3 scripts/build.py</code>.</p>
+  <noscript><p class="g-empty">The gallery needs JavaScript enabled.</p></noscript>
+</main>
+
+{{ m.lightbox() }}
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p>© <span id="year">{{ year }}</span> {{ p.name }} · All photos © the photographer</p>
+    <a class="to-top" href="index.html"><svg class="ico"><use href="#i-rocket"/></svg>Back to mission control</a>
+  </div>
+</footer>
+</body>
+</html>

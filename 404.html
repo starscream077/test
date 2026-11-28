@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signal lost · 404</title>
+  <meta name="robots" content="noindex">
+  <style>
+    /* Self-contained on purpose: GitHub Pages serves this at any missing URL depth. */
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #e9edff;
+      background:
+        radial-gradient(50vw 40vw at 85% 0%, rgba(120, 80, 255, .25), transparent 60%),
+        radial-gradient(50vw 40vw at 0% 100%, rgba(50, 108, 229, .25), transparent 60%),
+        radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fff, transparent),
+        radial-gradient(1px 1px at 40% 80%, #cfe0ff, transparent), radial-gradient(1.5px 1.5px at 85% 25%, #fff, transparent),
+        radial-gradient(1px 1px at 10% 70%, #fff, transparent), radial-gradient(1px 1px at 55% 15%, #ffe0c8, transparent),
+        #03050c;
+    }
+    .astro { font-size: 64px; display: inline-block; animation: drift 6s ease-in-out infinite; }
+    @keyframes drift { 50% { transform: translate(12px, -14px) rotate(14deg); } }
+    h1 { margin: 18px 0 6px; font: 700 clamp(64px, 18vw, 140px)/1 system-ui, sans-serif; letter-spacing: -.05em;
+      background: linear-gradient(100deg, #8fb0ff, #46e6ff 50%, #b18cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    p { color: #a3abcf; margin: 0 0 28px; letter-spacing: .04em; }
+    a { display: inline-block; padding: 14px 22px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: 600;
+      background: linear-gradient(100deg, #3b6cff, #1fb6ff); box-shadow: 0 12px 30px -12px rgba(59, 108, 255, .8); }
+    @media (prefers-reduced-motion: reduce) { .astro { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="astro" aria-hidden="true">🧑‍🚀</span>
+    <h1>404</h1>
+    <p>SIGNAL LOST · This page drifted out of orbit.</p>
+    <a href="/" id="home">Return to mission control</a>
+  </main>
+  <script>
+    // Project sites live at /<repo>/: if the first path segment has an index.html, that's home.
+    (function () {
+      var first = location.pathname.split("/").filter(Boolean)[0];
+      if (!first || !window.fetch) return;
+      fetch("/" + first + "/index.html", { method: "HEAD" })
+        .then(function (r) { if (r.ok) document.getElementById("home").href = "/" + first + "/"; })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

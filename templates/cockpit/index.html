@@ -1,0 +1,447 @@
+{% import "_macros.html" as m %}
+{% set p = c.person %}
+{% set stat = {} %}{% for s in c.stats + c.impact %}{% set _ = stat.update({s.id: s}) %}{% endfor %}
+{% set kn = c.kubestronaut.certs|length %}
+{% set base = f.legs[d.current.id].airport if d.current else '' %}
+<!doctype html>
+<html lang="en" class="no-js" data-root="{{ root }}">
+<head>
+{{ m.head(c, mode, root, fonts, p.display ~ " · " ~ p.badge ~ " · " ~ p.title, p.description,
+          ["assets/js/config.js", "assets/photos/manifest.js", "assets/js/core.js", "assets/js/cockpit.js"]) }}
+  <script type="application/ld+json">
+{{ d.ld_json|safe }}
+  </script>
+</head>
+<body>
+<!--SPRITE-->
+
+<!-- shared instrument geometry -->
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="wgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#ffc44d"/><stop offset="1" stop-color="#b9780f"/></linearGradient>
+  </defs>
+  {% include "cockpit/_face.svg" %}
+</svg>
+
+<div class="scanlines" aria-hidden="true"></div>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ================================================================ NAV (flight mode annunciator) -->
+<nav class="nav" id="nav" aria-label="Primary">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="{{ p.display }}, back to top">
+      <span class="brand-call">{{ p.first[0] }}{{ p.last[0] }}-01</span><span class="brand-sub">{{ p.badge|upper }}</span>
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#instruments">Instruments</a></li>
+      <li><a href="#flightplan">Flight plan</a></li>
+      <li><a href="#systems">Systems</a></li>
+      <li><a href="#licenses">Licenses</a></li>
+      <li><a href="#awards">Awards</a></li>
+      <li><a href="#offduty">Off-duty</a></li>
+      <li><a class="nav-cta" href="#comms">Comms</a></li>
+    </ul>
+{{ m.switcher(modes) }}
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle menu">
+      <svg class="ico ico-open"><use href="#i-menu"/></svg><svg class="ico ico-close"><use href="#i-x"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ================================================================ HERO (HUD) -->
+<header class="hero" id="top" data-key="top">
+  <div class="hud" aria-hidden="true">
+    <svg class="hud-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+      <defs><clipPath id="hdg-clip"><rect x="380" y="50" width="440" height="60"/></clipPath></defs>
+      <g class="ladder">
+        <line class="horizon" x1="-600" y1="400" x2="1800" y2="400"/>
+{% for deg, y in [(5, 320), (10, 240), (15, 160)] %}
+        <g class="rung"><path d="M400 {{ y }} H530 V{{ y + 12 }} M800 {{ y }} H670 V{{ y + 12 }}"/><text x="388" y="{{ y + 5 }}" text-anchor="end">{{ deg }}</text><text x="812" y="{{ y + 5 }}">{{ deg }}</text></g>
+{% endfor %}
+{% for deg, y in [(-5, 480), (-10, 560), (-15, 640)] %}
+        <g class="rung neg"><path d="M400 {{ y }} H530 V{{ y - 12 }} M800 {{ y }} H670 V{{ y - 12 }}"/><text x="388" y="{{ y + 5 }}" text-anchor="end">{{ deg }}</text><text x="812" y="{{ y + 5 }}">{{ deg }}</text></g>
+{% endfor %}
+      </g>
+      <g class="hdg">
+        <g clip-path="url(#hdg-clip)"><g class="hdg-strip">{% include "cockpit/_strip.svg" %}</g></g>
+        <path class="hdg-frame" d="M380 110 H820"/>
+        <path class="hdg-caret" d="M600 114 l-9 13 h18 z"/>
+      </g>
+      <g class="fpv" transform="translate(600 452)"><circle r="13"/><path d="M-13 0 H-40 M13 0 H40 M0 -13 V-28"/></g>
+    </svg>
+  </div>
+{% if stat.get('years') %}
+  <div class="tape tape-l" aria-hidden="true"><span class="tape-lbl">YRS</span><span class="tape-scale"></span><span class="tape-box">{{ stat['years'].value }}{{ stat['years'].suffix }}</span><span class="tape-sub">TELCO + CLOUD</span></div>
+{% endif %}
+{% if stat.get('clusters') %}
+  <div class="tape tape-r" aria-hidden="true"><span class="tape-lbl">CLSTR</span><span class="tape-scale"></span><span class="tape-box">{{ stat['clusters'].value }}{{ stat['clusters'].suffix }}</span>{% if stat.get('nodes') %}<span class="tape-sub">NODES {{ stat['nodes'].value }}{{ stat['nodes'].suffix }}</span>{% endif %}</div>
+{% endif %}
+
+  <div class="container hero-inner">
+    <p class="callsign reveal"><span class="led"></span>CALLSIGN <b>{{ p.badge|upper }}</b><span class="sep">/</span>AP1 ENGAGED</p>
+    <h1 class="hero-name reveal" style="--d:1">
+      <span class="hn-first">{{ p.first }}</span>
+      <span class="hn-mid">{{ p.middle }}</span>
+      <span class="hn-last">{{ p.last }}</span>
+    </h1>
+    <p class="hero-role reveal" style="--d:2">
+      {{ p.title }} <span class="op">▸</span>
+      <span class="sr-only">{{ p.focus|join(", ") }}.</span>
+      <span class="typed" aria-hidden="true" data-words="{{ p.focus|join('|') }}">{{ p.focus[0] }}</span><span class="caret" aria-hidden="true"></span>
+    </p>
+    <p class="hero-lede reveal" style="--d:3">{{ f.lede|md }}</p>
+    <div class="hero-cta reveal" style="--d:4">
+      <a class="btn btn-primary" href="#flightplan"><svg class="ico"><use href="#i-plane-takeoff"/></svg>View flight plan</a>
+      <a class="btn btn-ghost" data-link="resume" href="{{ root }}{{ c.links.resume }}" download><svg class="ico"><use href="#i-download"/></svg>Download résumé</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <ul class="fma-row reveal" style="--d:5">
+      <li class="on">AP1</li><li>LNAV</li><li>VNAV</li>
+      <li class="mag">K8S {{ kn }}/{{ kn }}</li>
+      <li class="wide">FLT TIME <b data-elapsed="hours">95,000</b> H</li>
+      <li class="wide">BASE <b>{{ base or p.city[:3]|upper }}</b> · {{ p.city[:3]|upper }}</li>
+    </ul>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================================================================ INSTRUMENTS / NUMBERS -->
+<section class="section" id="instruments" data-key="numbers">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>01</span>Primary instruments</p>
+      <h2 class="sec-title">All needles <em>in the green</em></h2>
+    </header>
+    <div class="gauges" data-stagger>
+{% for s in c.stats %}
+{% set g = f.gauges[s.id] %}
+      <figure class="gauge reveal" style="--f:{{ g.f }}">
+        <svg class="g-svg" viewBox="0 0 200 200" aria-hidden="true">
+          <use href="#gauge-face"/>
+          <circle class="g-track" cx="100" cy="100" r="62"/><circle class="g-val" cx="100" cy="100" r="62"/>
+          <g class="needle"><path d="M92 100 L100 96.5 L168 100 L100 103.5 Z"/></g><circle class="g-cap" cx="100" cy="100" r="8"/>
+        </svg>
+        <p class="g-read">{{ m.data_count(s.value, s.suffix, plain=True) }}</p>
+        <figcaption><b>{{ g.label }}</b>{{ g.caption }}</figcaption>
+      </figure>
+{% endfor %}
+    </div>
+    <div class="eicas reveal">
+      <p class="eicas-title">ENGINE INDICATION · IMPROVEMENTS</p>
+      <div class="eicas-grid">
+{% for s in c.impact %}
+{% set e = f.eicas[s.id] %}
+        <div class="ei">
+          <span class="ei-lbl">{{ e.label }}</span>
+          <b class="ei-val{{ ' down' if e.prefix == '▼' }}">{{ m.data_count(s.value, e.suffix, e.prefix, plain=True) }}</b>
+{% if s.suffix.startswith('/') %}
+          <span class="ei-bar seg">{% for k in c.kubestronaut.certs %}<i></i>{% endfor %}</span>
+{% else %}
+          <span class="ei-bar"><i style="--w:{{ s.after if e.prefix == '▼' else 100 }}%"></i></span>
+{% endif %}
+          <span class="ei-note">{{ e.note }}</span>
+        </div>
+{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ BRIEFING / ABOUT -->
+<section class="section" id="briefing" data-key="about">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>02</span>Pilot briefing</p>
+      <h2 class="sec-title">Telco roots, <em><span class="nowrap">cloud-native</span> altitude</em></h2>
+    </header>
+    <div class="strip reveal" aria-label="Flight strip summary">
+      <div class="s-cell s-call"><small>CALLSIGN</small><b>{{ p.badge|upper }}</b><span>{{ p.first[0] }}{{ p.last[0] }}-01</span></div>
+      <div class="s-cell"><small>TYPE</small><b>{{ p.title|upper|replace(' & ', ' / ')|replace('NETWORK', 'NET')|replace('ENGINEER', 'ENGR') }}</b>{% if d.current %}<span>{{ d.current.role.split()[0]|upper }} · {{ d.current.org.split()[0]|upper }}</span>{% endif %}</div>
+      <div class="s-cell"><small>DEP</small><b>TELCO</b><span>IMS · 5G · SIP</span></div>
+      <div class="s-cell"><small>DEST</small><b>CLOUD-NATIVE</b><span>OCP @ SCALE</span></div>
+      <div class="s-cell"><small>FL</small><b>{% if stat.get('clusters') %}{{ stat['clusters'].value }}{{ stat['clusters'].suffix }}{% endif %}</b><span>CLUSTERS</span></div>
+      <div class="s-cell"><small>SQUAWK</small><b>{% if stat.get('nodes') %}{{ stat['nodes'].value }}{% endif %}</b><span>NODES</span></div>
+      <div class="s-cell s-rmk"><small>RMK</small><b>AUTOMATES ANYTHING DONE TWICE</b></div>
+    </div>
+    <div class="brief-grid">
+      <div class="brief-copy reveal">
+{% for para in c.about %}
+        <p{% if loop.first %} class="big"{% endif %}>{{ para|md }}</p>
+{% endfor %}
+      </div>
+      <div class="caps" data-stagger>
+{% for cap in c.capabilities %}
+        <article class="cap mfd reveal"><header><span>{{ f.status[cap.id].label }}</span><b>{{ f.status[cap.id].state }}</b></header><p>{{ cap.text|md }}</p></article>
+{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ FLIGHT PLAN / CAREER -->
+{% macro checklist(e) -%}
+{% if e.get("highlights") %}
+        <div class="readouts">{% for h in e.highlights %}<span><b>{{ h.value }}</b> {{ h.label }}</span>{% endfor %}</div>
+{% endif %}
+{% if e.get("groups") %}
+        <div class="leg-groups">
+{% for g in e.groups %}
+          <div class="leg-group">
+            <h4>{{ g.name|upper }}</h4>
+            <ul class="chk">{% for pt in g.points %}<li>{{ pt|hl }}</li>{% endfor %}</ul>
+          </div>
+{% endfor %}
+        </div>
+{% elif e.get("points") %}
+        <ul class="chk">{% for pt in e.points %}<li>{{ pt|hl }}</li>{% endfor %}</ul>
+{% endif %}
+{% if e.get("tags") %}
+        <ul class="tags">{% for t in e.tags %}<li>{{ t }}</li>{% endfor %}</ul>
+{% endif %}
+{%- endmacro %}
+<section class="section" id="flightplan" data-key="career">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>03</span>Flight plan</p>
+      <h2 class="sec-title">{{ d.chron|length|words|capitalize }} waypoints, <em>one active leg</em></h2>
+      <p class="sec-sub">From {{ d.chron[0].school if d.chron[0].kind == 'edu' else d.chron[0].org }} to {{ d.current.org.split()[0] if d.current else 'today' }}, with the next waypoint still being written.</p>
+    </header>
+    <div class="nd reveal" aria-hidden="true">
+      <p class="nd-head"><span>ND · MAP</span><span>GS {% if stat.get('years') %}{{ stat['years'].value }}{{ stat['years'].suffix }} {% endif %}YRS</span><span class="mag">NEXT WPT CLOUD</span></p>
+{% set nd = f.nd %}
+{% set last = nd.wpts[-1] %}
+      <svg class="nd-svg" viewBox="0 0 1000 360">
+        <g class="nd-rings">{% for r in [110, 220, 330] %}<circle cx="{{ last.x }}" cy="{{ last.y }}" r="{{ r }}"/>{% endfor %}</g>
+        <path class="nd-route" pathLength="1" d="{{ nd.route }}"/>
+        <path class="nd-active" d="M{{ last.x }} {{ last.y }} L{{ nd.next.x }} {{ nd.next.y }}"/>
+{% for w in nd.wpts %}
+{% if w.last %}
+        <g class="wpt now"><text x="{{ w.x - 40 }}" y="{{ w.y - 38 }}" text-anchor="end">{{ w.code }}</text><text class="yr" x="{{ w.x - 40 }}" y="{{ w.y - 54 }}" text-anchor="end">{{ w.year }}</text></g>
+{% elif w.below %}
+        <g class="wpt"><path d="M{{ w.x }} {{ w.y - 10 }} l10 10 -10 10 -10 -10z"/><text x="{{ w.x }}" y="{{ w.y + 36 }}" text-anchor="middle">{{ w.code }}</text><text class="yr" x="{{ w.x }}" y="{{ w.y + 52 }}" text-anchor="middle">{{ w.year }}</text></g>
+{% else %}
+        <g class="wpt"><path d="M{{ w.x }} {{ w.y - 10 }} l10 10 -10 10 -10 -10z"/><text x="{{ w.x }}" y="{{ w.y - 24 }}" text-anchor="middle">{{ w.code }}</text><text class="yr" x="{{ w.x }}" y="{{ w.y - 40 }}" text-anchor="middle">{{ w.year }}</text></g>
+{% endif %}
+{% endfor %}
+        <g class="wpt next"><path d="M{{ nd.next.x }} {{ nd.next.y - 10 }} l10 10 -10 10 -10 -10z"/><text x="{{ nd.next.x }}" y="{{ nd.next.y - 24 }}" text-anchor="middle">CLOUD</text></g>
+        <g class="aircraft" transform="translate({{ last.x }} {{ last.y }}) rotate({{ nd.rot }})"><path d="M0 -20 L4 -6 L18 2 L18 6 L4 2 L3 12 L8 16 L8 19 L0 17 L-8 19 L-8 16 L-3 12 L-4 2 L-18 6 L-18 2 L-4 -6 Z"/></g>
+      </svg>
+    </div>
+    <ol class="legs">
+{% for e in d.timeline %}
+{% set lg = f.legs[e.id] %}
+      <li class="leg{{ ' is-active' if e.get('current') }} reveal">
+        <header class="leg-head">
+          <span class="leg-wpt">{{ lg.wpt }}</span>
+          <span class="leg-dates">{{ e.start|upper }} → {{ e.end|upper }}</span>
+{% if e.get('current') %}
+          <span class="leg-status"><span class="led"></span>ACTIVE LEG</span>
+{% else %}
+          <span class="leg-status done">{{ 'DEPARTURE' if e.kind == 'edu' else 'FLOWN' }}</span>
+{% endif %}
+        </header>
+        <h3>{{ e.role if e.kind == 'job' else e.degree }}</h3>
+        <p class="leg-org">{{ e.org if e.kind == 'job' else e.school }} · {{ e.city }}{% if lg.airport %} ({{ lg.airport }}){% endif %}</p>
+{% if e.kind == 'edu' and lg.note %}
+        <p class="leg-note">{{ lg.note }}</p>
+{% endif %}
+{{ checklist(e) }}
+{% if e.kind == 'edu' and e.research %}
+        <div class="sorties">
+          <p class="sorties-title">TRAINING SORTIES DURING THIS LEG</p>
+{% for r in e.research %}
+{% set rl = f.legs[r.id] %}
+          <div class="sortie">
+            <header class="leg-head"><span class="leg-wpt">{{ rl.wpt }}</span><span class="leg-dates">{{ r.start|upper }} → {{ r.end|upper }}</span></header>
+            <h4>{{ r.role }}</h4>
+            <p class="leg-org">{{ r.org }} · {{ r.city }}{% if rl.airport %} ({{ rl.airport }}){% endif %}</p>
+{{ checklist(r) }}
+          </div>
+{% endfor %}
+        </div>
+{% endif %}
+      </li>
+{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ SYSTEMS / SKILLS -->
+<section class="section" id="systems" data-key="skills">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>04</span>Systems display</p>
+      <h2 class="sec-title">Every system <em>checked &amp; NORM</em></h2>
+    </header>
+    <div class="sds" data-stagger>
+{% for cat in c.skills %}
+{% set wide = cat['items']|length > 6 %}
+      <article class="sd{{ ' sd-wide' if wide }} reveal">
+        <header><span class="sd-ico"><svg class="ico"><use href="#{{ cat.icon|iref }}"/></svg></span><span class="sd-name">{{ cat.name|upper|replace(' & ', ' · ') }}</span><b class="sd-ok">NORM</b></header>
+        <ul class="sd-list{{ ' two' if wide }}">
+{% for it in cat['items'] %}
+          <li>{% if it.get('icon') %}<svg class="ico"><use href="#{{ it.icon|iref }}"/></svg>{% endif %}{{ it.name }}<b>ON</b></li>
+{% endfor %}
+        </ul>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ LICENSES / CERTS -->
+<section class="section" id="licenses" data-key="certs">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>05</span>Licenses &amp; type ratings</p>
+      <h2 class="sec-title">Rated for <em>every aircraft in the fleet</em></h2>
+      <p class="sec-sub">The full logbook of certifications lives on Credly &amp; LinkedIn.</p>
+    </header>
+    <div class="license reveal">
+      <div class="wings-wrap">
+        <svg class="wings" viewBox="0 0 600 230" role="img" aria-label="{{ p.badge }} pilot wings">
+          {% include "cockpit/_wings.svg" %}
+          <circle class="w-shield" cx="300" cy="112" r="58"/>
+          <circle class="w-ring" cx="300" cy="112" r="49"/>
+          <use class="w-k8s" href="#b-kubernetes" x="268" y="80" width="64" height="64"/>
+          <path class="w-star" d="M300 26 l6.5 13.2 14.5 2.1 -10.5 10.2 2.5 14.5 -13 -6.8 -13 6.8 2.5 -14.5 -10.5 -10.2 14.5 -2.1z"/>
+          <text class="w-text" x="300" y="208" text-anchor="middle">{{ p.badge|upper }}</text>
+        </svg>
+      </div>
+      <div class="lic-body">
+        <p class="lic-head"><svg class="ico"><use href="#b-cncf"/></svg>{{ c.kubestronaut.issuer|upper }}</p>
+        <h3>{{ p.badge }}</h3>
+        <p class="lic-desc">{{ c.kubestronaut.description|md }}</p>
+        <p class="lic-sub">TYPE RATINGS</p>
+        <ul class="stamps">{% for k in c.kubestronaut.certs %}<li><b>{{ k.code }}</b><span>{{ k.name }}</span></li>{% endfor %}</ul>
+        <a class="btn btn-ghost btn-sm" data-link="credly" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-credly"/></svg>Verify on Credly<svg class="ico"><use href="#i-arrow-up-right"/></svg></a>
+      </div>
+    </div>
+    <div class="ratings" data-stagger>
+{% for x in c.certifications %}
+      <article class="rating reveal" style="--c:{{ x.color }}">
+        <span class="r-logo"><svg class="ico"><use href="#{{ x.icon|iref }}"/></svg></span>
+        <div><p class="r-kind">RATING</p><h3>{% if ' ' not in x.code %}{{ x.code }} · {% endif %}{{ x.name }}</h3><p class="r-iss">{{ x.issuer }}{% if x.get('note') %} · {{ x.note }}{% endif %}</p></div>
+        <span class="r-ok">VALID</span>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ AWARDS -->
+{% set acol = {"Spotlight": "var(--cyan)", "Appreciate": "var(--hud)", "Applaud": "var(--amber)", "Celebrate": "var(--magenta)", "Business": "var(--white)"} %}
+<section class="section" id="awards" data-key="awards">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>06</span>Overhead panel</p>
+      <h2 class="sec-title">Commendations, <em>lit and latched</em></h2>
+      <p class="sec-sub">Recognised for delivering under pressure, and for the human side of engineering too: empathy, coordination and showing up for the crew.</p>
+    </header>
+    <div class="overhead reveal">
+      <div class="ovh-screws" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="ovh-title">COMMENDATIONS · {{ d.award_total }} LIT · {{ d.award_team }} TEAM</p>
+{% if d.featured %}
+{% set a = d.featured %}
+      <div class="ovh-master" style="--c:{{ acol.get(a.program, 'var(--magenta)') }}">
+        <div class="ann-btn ann-master" aria-hidden="true"><span class="ann-top">MASTER</span><span class="ann-bot">WINNER</span></div>
+        <div>
+          <p class="m-kind">{{ a.tag|upper }}</p>
+          <h3>{{ a.title }}</h3>
+          <p>{{ a.reason|md }}</p>
+        </div>
+      </div>
+{% endif %}
+      <div class="ovh-grid">
+{% for a in d.awards if not a.get('featured') %}
+        <article class="ann" style="--c:{{ acol.get(a.program, 'var(--hud)') }}">
+          <div class="ann-btn" aria-hidden="true"><span class="ann-top">{{ a.name.split()[0]|upper }}</span><span class="ann-bot">{{ (a.get('category') or a.title.split()[-1])|upper }}</span></div>
+          <h3>{{ a.tag }}</h3>
+          <p>{{ a.reason|md }}</p>
+{% if a.get('team') %}
+          <span class="ann-team">TEAM AWARD</span>
+{% endif %}
+        </article>
+{% endfor %}
+      </div>
+    </div>
+    <p class="more reveal" data-link-wrap><a data-link="linkedin" href="#" target="_blank" rel="noopener">ALSO ON LINKEDIN <svg class="ico"><use href="#i-arrow-up-right"/></svg></a></p>
+  </div>
+</section>
+
+<!-- ================================================================ OFF-DUTY / HOBBIES -->
+<section class="section" id="offduty" data-key="hobbies">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="kicker"><span>07</span>Off-duty · cabin systems</p>
+      <h2 class="sec-title">Between <em>flights</em></h2>
+    </header>
+    <div class="off-grid">
+{% for h in c.hobbies if h.get('photos') %}
+{% set cb = f.cabin[h.id] %}
+      <a class="off off-photo reveal" href="gallery.html" target="_blank" rel="noopener" data-photo-card>
+        <div class="photo-stage" aria-hidden="true">
+          <p class="stage-head"><span>EXT CAMERAS</span><span class="rec"><i></i>REC</span></p>
+          <div class="photo-stack"></div>
+          <p class="stage-idle">CAMERAS STANDBY · HOVER TO POWER UP</p>
+        </div>
+        <div class="off-body">
+          <p class="off-sys">{{ cb.sys }} · <b>{{ cb.state }}</b></p>
+          <h3><svg class="ico"><use href="#{{ h.icon|iref }}"/></svg>{{ h.name }}</h3>
+          <p>{{ cb.text }}</p>
+          <span class="hint hint-hover">Hover to patch in a few random camera feeds</span>
+          <span class="hint hint-touch">A few random feeds from the photo log</span>
+          <span class="off-cta">OPEN PHOTO LOG <svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+        </div>
+      </a>
+{% endfor %}
+{% for h in c.hobbies if not h.get('photos') %}
+{% set cb = f.cabin[h.id] %}
+      <article class="off reveal"{% if d.space.hobbies[h.id].anim %} data-anim="{{ d.space.hobbies[h.id].anim }}"{% endif %}>
+        <p class="off-sys">{{ cb.sys }} · <b>{{ cb.state }}</b></p>
+        <h3><svg class="ico"><use href="#{{ h.icon|iref }}"/></svg>{{ h.name }}</h3>
+        <p>{{ cb.text }}</p>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ COMMS / CONTACT -->
+<section class="section" id="comms" data-key="contact">
+  <div class="container">
+    <div class="radio reveal">
+      <div class="ovh-screws" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="kicker"><span>08</span>COMM 1 · request clearance</p>
+      <h2 class="sec-title">Request <em>clearance.</em></h2>
+      <p class="sec-sub">Cloud platforms, bare-metal automation, Kubernetes networking, or which aircraft just flew over: happy to talk.</p>
+      <div class="freq">
+        <div class="freq-box">
+          <small>ACTIVE</small>
+          <a class="email" data-link="email" href="#comms"><svg class="ico"><use href="#i-mail"/></svg><span data-email-text>Send me an email</span></a>
+        </div>
+        <button class="copy-btn" type="button" data-copy-email aria-label="Copy email address"><svg class="ico ico-copy"><use href="#i-copy"/></svg><svg class="ico ico-done"><use href="#i-check"/></svg><span>XFER</span></button>
+      </div>
+      <div class="radio-keys">
+        <a class="btn btn-ghost" data-link="linkedin" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-linkedin"/></svg>LinkedIn</a>
+        <a class="btn btn-ghost" data-link="credly" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-credly"/></svg>Credly</a>
+        <a class="btn btn-primary" data-link="resume" href="{{ root }}{{ c.links.resume }}" download><svg class="ico"><use href="#i-download"/></svg>Résumé</a>
+      </div>
+      <p class="loc"><svg class="ico"><use href="#i-map-pin"/></svg>BASE {{ base or p.city[:3]|upper }} · {{ p.city|upper }}, {{ p.country|upper }} · {{ p.timezone }}</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p>END OF FLIGHT LOG · © <span data-year>{{ year }}</span> {{ p.name }}</p>
+    <a class="to-top" href="#top"><svg class="ico"><use href="#i-arrow-up"/></svg>CLIMB TO TOP</a>
+  </div>
+</footer>
+</body>
+</html>

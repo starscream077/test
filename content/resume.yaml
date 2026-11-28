@@ -1,0 +1,265 @@
+# =============================================================================
+#  resume.yaml · THE one file to edit when your résumé changes.
+#
+#  All four site modes are generated from it:
+#     /            Mission Control (space, the default)
+#     /k8s/        Control Plane
+#     /route/      Packet Journey
+#     /cockpit/    Flight Deck
+#
+#  After editing, run:   python3 scripts/build.py
+#  (GitHub Actions also runs it on every push, so the live site is always in sync.)
+#
+#  Writing tips
+#   • **double asterisks** highlight a phrase.
+#   • Keep text in "double quotes" (safe for :, #, & and friends).
+#   • Lists are just lines starting with "- ".
+#   • Theme-specific jokes (mission codenames, waypoints, ports…) live in
+#     content/flavor.yaml. They're optional: new entries get sensible defaults.
+# =============================================================================
+
+person:
+  name: "Hemanth Gopalakrishna Yerasuri"
+  first: "Hemanth"
+  middle: "Gopalakrishna"
+  last: "Yerasuri"
+  display: "Hemanth Yerasuri"            # short form for titles, previews & photo watermark
+  title: "Cloud & Network Engineer"
+  focus: ["OpenShift at scale", "Bare-metal automation", "Cloud networking", "Telco → Cloud"]
+  badge: "Kubestronaut"
+  city: "Hyderabad"
+  country: "India"
+  country_code: "IN"
+  coords: "17.38°N 78.48°E"
+  timezone: "IST (UTC+5:30)"
+  career_start: "2016-01-01T09:00:00+05:30"   # drives the live "time in flight" clocks
+  description: "Kubestronaut and Cloud & Network Engineer with 10+ years across Telco and Cloud: operating 240+ production OpenShift clusters and bringing 1500+ bare-metal nodes online with Redfish & Metal3."
+
+links:
+  email: "hemanth.krishna1@gmail.com"
+  linkedin: ""        # e.g. "https://www.linkedin.com/in/your-handle/"  (buttons stay hidden while empty)
+  credly: ""          # e.g. "https://www.credly.com/users/your-handle"
+  resume: "assets/resume/Hemanth_Yerasuri_Resume.pdf"   # download buttons hide until this file exists
+
+about:
+  - "I started out in SIP, DIAMETER and 3GPP specs, designing, deploying and testing IMS & 5G network functions. These days I work where that networking depth meets **Kubernetes at serious scale**: building clusters up from bare metal and keeping production OpenShift fleets healthy."
+  - "Along the way I collected all five Kubernetes certifications (hello, **Kubestronaut**), AWS Solutions Architect, Red Hat RHCE & RHCSA, and a strong urge to automate anything I've had to do twice."
+
+# Headline numbers: they count up on scroll.
+stats:
+  - { id: clusters, value: 240,  suffix: "+", label: "Production OpenShift clusters operated & supported" }
+  - { id: nodes,    value: 1500, suffix: "+", label: "Bare-metal nodes brought online with Redfish & Metal3" }
+  - { id: builds,   value: 15,   suffix: "+", label: "Large-scale clusters built and deployed from bare metal" }
+  - { id: years,    value: 10,   suffix: "+", label: "Years across Telco & Cloud infrastructure engineering" }
+
+# Improvements and extras ("%" and "×" values also draw before/after bars).
+impact:
+  - { id: certs,       value: 5,  suffix: "/5", label: "**Kubestronaut** certs: CKA · CKAD · CKS · KCNA · KCSA" }
+  - { id: tickets,     value: 20, suffix: "%",  label: "**Faster** troubleshooting & ticket resolution via custom Go tooling" }
+  - { id: mops,        value: 3,  suffix: "×",  label: "**Faster** MOP (Method of Procedure) generation with reusable templates" }
+  - { id: maintenance, value: 30, suffix: "%",  label: "**Shorter** maintenance windows with a site-isolation tool" }
+
+capabilities:
+  - { id: platforms,  icon: boxes,    title: "Platforms at scale",  text: "Upgrades, maintenance, troubleshooting & ticket resolution across 240+ production OpenShift clusters." }
+  - { id: baremetal,  icon: server,   title: "Bare metal → cluster", text: "Redfish, Metal3, iDRAC & iLO. 15+ large-scale clusters and 1500+ nodes provisioned reliably." }
+  - { id: network,    icon: network,  title: "Network native",      text: "BGP, IPv4/IPv6, mTLS, DNS, SIP, DIAMETER, plus working knowledge of F5 SPK, Aspen Mesh & NetApp." }
+  - { id: automation, icon: workflow, title: "Automate the toil",   text: "Go, Python, Bash & Ansible tooling wired into GitLab CI/CD & ArgoCD, plus AI-enabled POCs." }
+
+# ----------------------------------------------------------------------------- career (newest first)
+experience:
+  - id: verizon
+    role: "Sr Engr Cslt-Cloud"
+    org: "Verizon Data Services"
+    city: "Hyderabad"
+    start: "Sep 2023"
+    end: "Present"
+    current: true
+    highlights:
+      - { value: "15+",   label: "clusters built" }
+      - { value: "1500+", label: "nodes" }
+      - { value: "240+",  label: "clusters in ops" }
+      - { value: "20%",   label: "faster tickets" }
+      - { value: "3×",    label: "faster MOPs" }
+    groups:
+      - name: "Build team"
+        points:
+          - "Deployed **15+ large-scale clusters (1500+ nodes)** using bare-metal automation with Redfish and Metal3."
+          - "Troubleshot bare-metal host issues across **iDRAC & iLO** out-of-band management, keeping provisioning reliable at scale."
+      - name: "Network & storage"
+        points:
+          - "Built strong working knowledge of F5 SPK, Aspen Mesh, NetApp and IP, IPv6, BGP & mTLS."
+      - name: "Cloud operations"
+        points:
+          - "Managed & supported **240+ large-scale OpenShift clusters**: upgrades, maintenance, troubleshooting and ticket resolution."
+          - "Wrote custom **Go** tooling to automate data collection and command execution across clusters, cutting resolution time by **20%**."
+          - "Created a template-driven framework for MOPs (Methods of Procedure), generating docs **3× faster** with better accuracy."
+          - "Runs day-to-day ops through GitLab CI/CD & ArgoCD; contributes to automation initiatives and AI-enabled POCs."
+    tags: ["OpenShift", "Metal3", "Redfish", "iDRAC / iLO", "Go", "GitLab CI/CD", "ArgoCD", "F5 SPK", "Aspen Mesh", "BGP"]
+
+  - id: nokia
+    role: "Solutions Specialist"
+    org: "Nokia Solutions and Networks"
+    city: "Chennai"
+    start: "Feb 2018"
+    end: "Aug 2023"
+    highlights:
+      - { value: "30%", label: "shorter maintenance windows" }
+      - { value: "E2E", label: "IMS & 5G" }
+    points:
+      - "End-to-end **design, deployment, integration & testing** of IMS and 5G network functions on OpenStack and OpenShift."
+      - "Deep knowledge of Ethernet, TCP/IP and the networking stack, SIP, DIAMETER, 3GPP specs and 4G/5G network elements."
+      - "Built a site-isolation tool from network-function expertise, cutting maintenance windows by **30%**, reducing downtime on live sites and removing manual errors."
+    tags: ["IMS", "5G Core", "OpenStack", "OpenShift", "SIP", "DIAMETER", "3GPP"]
+
+  - id: tcs
+    role: "System Engineer"
+    org: "Tata Consultancy Services"
+    city: "Hyderabad"
+    start: "Jan 2016"
+    end: "Feb 2018"
+    points:
+      - "Designed and executed **automation & manual testing** using HP ALM and Selenium."
+    tags: ["Selenium", "HP ALM", "Test automation"]
+
+education:
+  - id: sastra
+    degree: "M.Tech (Integrated) · Communication Systems"
+    school: "SASTRA University"
+    city: "Thanjavur"
+    start: "2010"
+    end: "2015"
+    note: "Where the love for signals, protocols and things that fly began."
+    research:                         # research roles held during the degree
+      - id: sastra-research
+        role: "Research Assistant"
+        org: "SASTRA University"
+        city: "Thanjavur"
+        start: "Aug 2013"
+        end: "May 2015"
+        points:
+          - "Designed and built a **wireless sensor network** to continuously monitor toxic gas levels, using LPC2148 (ARM7) and Zigbee modules over UART protocol."
+        tags: ["ARM7 · LPC2148", "Zigbee", "UART", "WSN"]
+      - id: calcutta
+        role: "Research Intern"
+        org: "Calcutta University"
+        city: "Kolkata"
+        start: "May 2014"
+        end: "Jun 2014"
+        points:
+          - "Contributed to **“Simulation and Testing of Various Modules of the GBT Project”**, part of the CBM-FAIR International Project funded by DAE & DST, Govt. of India."
+          - "Wrote test benches for various project modules using Xilinx Design Suite and performed timing analysis."
+        tags: ["CBM-FAIR", "Xilinx", "Test benches", "Timing analysis"]
+
+# ----------------------------------------------------------------------------- skills
+# icon: "b-<name>" = brand logo (Simple Icons), anything else = Lucide icon name.
+# short: label for tight spots (e.g. the orbit satellites).  color: brand colour.
+skills:
+  - id: platform
+    name: "Cloud & Container Platforms"
+    icon: cloud
+    items:
+      - { name: "OpenShift (Kubernetes)", short: "OpenShift", icon: b-redhatopenshift, color: "#ee0000" }
+      - { name: "OpenStack", icon: b-openstack, color: "#ed1944" }
+      - { name: "AWS", icon: b-aws, color: "#ff9900" }
+  - id: automation
+    name: "Infrastructure & Bare-Metal Automation"
+    icon: server
+    items:
+      - { name: "Ansible", icon: b-ansible, color: "#ee0000" }
+      - { name: "Redfish" }
+      - { name: "Metal3" }
+      - { name: "iDRAC" }
+      - { name: "iLO" }
+      - { name: "Custom Go/Python tooling", icon: wrench }
+  - id: net
+    name: "Networking & Protocols"
+    icon: network
+    items:
+      - { name: "BGP" }
+      - { name: "TCP/IP" }
+      - { name: "IPv4/IPv6", short: "IPv6" }
+      - { name: "mTLS" }
+      - { name: "DNS" }
+      - { name: "HTTP" }
+      - { name: "SIP" }
+      - { name: "DIAMETER", short: "DIAM" }
+  - id: cicd
+    name: "CI/CD & Version Control"
+    icon: git-branch
+    items:
+      - { name: "GitLab", icon: b-gitlab, color: "#fc6d26" }
+      - { name: "ArgoCD", icon: b-argo, color: "#ef7b4d" }
+      - { name: "Git", icon: b-git, color: "#f05032" }
+  - id: obs
+    name: "Monitoring & Observability"
+    icon: activity
+    items:
+      - { name: "Prometheus", icon: b-prometheus, color: "#e6522c" }
+      - { name: "Grafana", icon: b-grafana, color: "#f46800" }
+  - id: lang
+    name: "Languages & Scripting"
+    icon: code-xml
+    items:
+      - { name: "Python", icon: b-python, color: "#ffd43b" }
+      - { name: "Bash", icon: b-gnubash, color: "#4eaa25" }
+      - { name: "Go", icon: b-go, color: "#00add8" }
+      - { name: "Ansible", icon: b-ansible, color: "#ee0000" }
+  - id: os
+    name: "Operating Systems"
+    icon: terminal
+    items:
+      - { name: "RHEL (RHCE, RHCSA)", short: "RHEL", icon: b-redhat, color: "#ee0000" }
+      - { name: "Linux", icon: b-linux, color: "#fcc624" }
+
+# ----------------------------------------------------------------------------- certifications
+kubestronaut:
+  issuer: "CNCF · The Linux Foundation"
+  description: "A title reserved for engineers holding **all five** CNCF Kubernetes certifications at the same time."
+  certs:
+    - { code: CKA,  name: "Certified Kubernetes Administrator" }
+    - { code: CKAD, name: "Certified Kubernetes Application Developer" }
+    - { code: CKS,  name: "Certified Kubernetes Security Specialist" }
+    - { code: KCNA, name: "Kubernetes and Cloud Native Associate" }
+    - { code: KCSA, name: "Kubernetes and Cloud Native Security Associate" }
+
+certifications:
+  - { id: aws-saa, code: "AWS SAA", name: "Solutions Architect – Associate", issuer: "Amazon Web Services", icon: b-aws, color: "#ff9900" }
+  - { id: rhce,  code: RHCE,  name: "Red Hat Certified Engineer", issuer: "Red Hat", note: "Red Hat OpenStack", icon: b-redhat, color: "#ee0000" }
+  - { id: rhcsa, code: RHCSA, name: "Red Hat Certified System Administrator", issuer: "Red Hat", note: "Red Hat OpenStack", icon: b-redhat, color: "#c00000" }
+  - { id: gcp-genai, code: "GenAI Leader", name: "Generative AI Leader", issuer: "Google Cloud", icon: b-googlecloud, color: "#4285f4" }
+
+# ----------------------------------------------------------------------------- awards
+# program: Spotlight | Appreciate | Applaud | Celebrate | Business (sets the colour)
+# featured: true puts it in the hero spot of every theme (use for one award).
+awards:
+  - { program: Spotlight,  name: "Spotlight Award", title: "Innovating through empathy", reason: "For innovating through empathy and understanding.", icon: heart-handshake }
+  - { program: Spotlight,  name: "Spotlight Award", title: "Crew coordination", reason: "For coordinating with multiple teams and streamlining operations.", icon: users }
+  - { program: Appreciate, name: "Appreciate Excellence", category: Renewal, title: "Outstanding support", reason: "For outstanding support in multiple projects.", icon: refresh-cw }
+  - { program: Celebrate,  name: "Celebrate Excellence", category: Achievement, title: "GSID Quarterly Excellence Awards", reason: "Adjudged winner of the GSID Quarterly Excellence Awards in the **Value Champion** category.", icon: trophy, featured: true }
+  - { program: Appreciate, name: "Appreciate Excellence", category: Achievement, title: "Service restoration", reason: "For successful restoration of services and minimizing impact to the customer.", icon: life-buoy }
+  - { program: Applaud,    name: "Applaud Excellence", category: Achievement, team: true, title: "First-time IMS delivery", reason: "For excellent support during a first-time IMS delivery in a customer project.", icon: package-check }
+  - { program: Applaud,    name: "Applaud Excellence", category: Achievement, title: "OpenStack deployment", reason: "For a successful deployment on OpenStack.", icon: cloud-upload }
+  - { program: Appreciate, name: "Appreciate Excellence", category: Open, team: true, title: "IMS acceptance closure", reason: "For successful acceptance closure of an IMS project.", icon: clipboard-check }
+  - { program: Applaud,    name: "Applaud Excellence", category: Fearless, team: true, title: "Every phase, every issue", reason: "For managing multiple issues during all phases of the project.", icon: shield }
+  - { program: Applaud,    name: "Applaud Excellence", category: Fearless, title: "A pillar for deliveries", reason: "For being a pillar to many deliveries and providing expert services.", icon: landmark }
+  - { program: Business,   name: "Business Excellence", category: Fearless, team: true, title: "Securing the delivery", reason: "For efforts in securing a successful delivery project for a customer.", icon: briefcase }
+
+# ----------------------------------------------------------------------------- hobbies
+hobbies:
+  - { id: photography, name: "Travel & Photography", text: "New places, good light, and the patience to wait for both.", icon: camera, photos: true }
+  - { id: aerospace,   name: "Aerospace & Avionics", text: "Aircraft, rockets and the instruments that fly them.", icon: plane }
+  - { id: sbc,         name: "DIY on SBCs", text: "Raspberry Pi side quests. Small boards, curious builds, a few blinking LEDs.", icon: b-raspberrypi }
+  - { id: animation,   name: "Animations & Videos", text: "Creating animations and cutting videos: storytelling, frame by frame.", icon: clapperboard }
+
+# ----------------------------------------------------------------------------- photos
+# Your photos live in assets/photos/. On deploy they are resized to WebP, stripped of
+# all metadata (incl. GPS) and the settings below are applied to the published copies.
+photos:
+  watermark:
+    enabled: true
+    text: "© Hemanth Yerasuri"
+    position: bottom-right     # bottom-right | bottom-left | top-right | top-left
+    opacity: 0.4               # 0.3 = very subtle … 0.6 = clearly visible
+    size: 0.022                # text height as a fraction of the photo width
+    thumbnails: false          # true = also watermark the small previews
+  copyright_metadata: true     # embed Artist + Copyright (invisible) in published photos

@@ -1,0 +1,483 @@
+{% import "_macros.html" as m %}
+{% set p = c.person %}
+{% set stat = {} %}{% for s in c.stats + c.impact %}{% set _ = stat.update({s.id: s}) %}{% endfor %}
+<!doctype html>
+<html lang="en" class="no-js" data-root="{{ root }}">
+<head>
+{{ m.head(c, mode, root, fonts, p.display ~ " · " ~ p.badge ~ " · " ~ p.title, p.description,
+          ["assets/js/config.js", "assets/photos/manifest.js", "assets/js/core.js", "assets/js/k8s.js"]) }}
+  <script type="application/ld+json">
+{{ d.ld_json|safe }}
+  </script>
+</head>
+<body>
+<!--SPRITE-->
+<div class="bg-grid" aria-hidden="true"></div>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ================================================================ NAV -->
+<nav class="nav" id="nav" aria-label="Primary">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="{{ p.display }}, back to top">
+      <span class="brand-user">{{ p.first|lower }}</span><span class="brand-at">@</span><span class="brand-host">control-plane</span><span class="brand-path">:~$</span><span class="brand-cursor" aria-hidden="true"></span>
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#metrics"><span>ns/</span>metrics</a></li>
+      <li><a href="#rollouts"><span>ns/</span>rollouts</a></li>
+      <li><a href="#workloads"><span>ns/</span>workloads</a></li>
+      <li><a href="#certs"><span>ns/</span>certs</a></li>
+      <li><a href="#events"><span>ns/</span>events</a></li>
+      <li><a href="#cronjobs"><span>ns/</span>off-duty</a></li>
+      <li><a class="nav-cta" href="#exec">exec <span aria-hidden="true">›</span></a></li>
+    </ul>
+{{ m.switcher(modes) }}
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle menu">
+      <svg class="ico ico-open"><use href="#i-menu"/></svg><svg class="ico ico-close"><use href="#i-x"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ================================================================ HERO -->
+<header class="hero" id="top" data-key="top">
+  <canvas id="mesh" aria-hidden="true"></canvas>
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="ctx reveal"><span class="pulse"></span>context: <b>prod-{{ p.city[:3]|lower }}</b><span class="sep">·</span>status: <b class="g">Ready</b><span class="sep">·</span>certified: <b>{{ p.badge|lower }}</b></p>
+      <h1 class="hero-name reveal" style="--d:1">
+        <span class="hn-first">{{ p.first }}</span>
+        <span class="hn-mid"># {{ p.middle|lower }}</span>
+        <span class="hn-last">{{ p.last }}<span class="cursor" aria-hidden="true"></span></span>
+      </h1>
+      <p class="hero-role reveal" style="--d:2">
+        {{ p.title }} <span class="op">→</span>
+        <span class="sr-only">{{ p.focus|join(", ") }}.</span>
+        <span class="typed" aria-hidden="true" data-words="{{ p.focus|join('|') }}">{{ p.focus[0] }}</span><span class="caret" aria-hidden="true"></span>
+      </p>
+      <p class="hero-lede reveal" style="--d:3">{{ f.lede|md }}</p>
+      <div class="hero-cta reveal" style="--d:4">
+        <a class="btn btn-primary" href="#rollouts"><svg class="ico"><use href="#i-terminal"/></svg>kubectl rollout history</a>
+        <a class="btn btn-ghost" data-link="resume" href="{{ root }}{{ c.links.resume }}" download><svg class="ico"><use href="#i-download"/></svg>Download résumé</a>
+      </div>
+    </div>
+    <div class="term hero-term reveal" style="--d:2">
+      <div class="term-bar"><i></i><i></i><i></i><span>{{ p.first|lower }}@control-plane: ~</span></div>
+      <div class="term-body" data-term>
+        <span class="ln cmd">kubectl get engineer {{ p.first|lower }} -o wide</span>
+        <span class="ln out th">NAME      STATUS   ROLES                 AGE        CERTS</span>
+        <span class="ln out">{{ "%-9s"|format(p.first|lower) }} <b class="g">Ready</b>    cloud,network,telco   <span data-elapsed="age">10y000d</span>    {{ c.kubestronaut.certs|length }}/{{ c.kubestronaut.certs|length }}</span>
+{% if stat.get('clusters') %}
+        <span class="ln cmd">kubectl get clusters -A --no-headers | wc -l</span>
+        <span class="ln out"><b class="num">{{ stat['clusters'].value }}{{ stat['clusters'].suffix }}</b></span>
+{% endif %}
+{% if stat.get('nodes') %}
+        <span class="ln cmd">kubectl get bmh -A -l provisioner=metal3 | wc -l</span>
+        <span class="ln out"><b class="num">{{ stat['nodes'].value }}{{ stat['nodes'].suffix }}</b></span>
+{% endif %}
+        <span class="ln cmd">kubectl auth can-i automate '*'</span>
+        <span class="ln out"><b class="g">yes</b></span>
+        <span class="ln cmd idle"></span>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <dl class="statusbar reveal" style="--d:5">
+      <div><dt>uptime</dt><dd data-elapsed="clock">10Y 000D 00:00:00</dd></div>
+{% if d.current %}
+      <div><dt>station</dt><dd>{{ d.current.org.split()[0] }} · {{ d.current.role }}</dd></div>
+{% endif %}
+      <div><dt>node</dt><dd>{{ p.city|lower }} · {{ p.coords }}</dd></div>
+      <div><dt>health</dt><dd class="g"><span class="pulse"></span>all probes passing</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================================================================ METRICS -->
+{% set sparks = ["M0 44 L20 42 L40 40 L60 37 L80 35 L100 30 L120 27 L140 20 L160 16 L180 10 L200 6", "M0 46 L25 45 L50 43 L75 40 L100 34 L125 30 L150 22 L175 12 L200 4", "M0 40 L20 38 L40 39 L60 33 L80 30 L100 31 L120 24 L140 22 L160 15 L180 12 L200 8", "M0 42 L33 38 L66 33 L100 28 L133 22 L166 15 L200 9"] %}
+{% set scol = ["var(--green)", "var(--cyan)", "var(--blue)", "var(--violet)"] %}
+<section class="section" id="metrics" data-key="numbers">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl top engineer {{ p.first|lower }}</span></p>
+      <h2 class="sec-title">Metrics, <em>scraped &amp; verified</em></h2>
+    </header>
+    <div class="dash reveal">
+      <div class="dash-bar">
+        <span class="dash-crumb"><svg class="ico"><use href="#i-layout-dashboard"/></svg>Dashboards / <b>engineer-overview</b></span>
+        <span class="dash-meta"><svg class="ico"><use href="#i-clock"/></svg>Last 10 years<span class="sep">·</span><svg class="ico"><use href="#i-refresh-cw"/></svg>5s</span>
+      </div>
+      <div class="dash-grid" data-stagger>
+{% for s in c.stats %}
+{% set mt = f.metrics[s.id] %}
+        <article class="panel stat reveal" style="--c:{{ scol[loop.index0 % 4] }}">
+          <header class="panel-head"><span>{{ mt.metric }}</span><svg class="ico"><use href="#{{ mt.icon|iref }}"/></svg></header>
+          <p class="stat-num">{{ m.data_count(s.value, s.suffix, mt.prefix) }}</p>
+          <p class="stat-label">{{ s.label|plain }}</p>
+          <svg class="spark" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="{{ sparks[loop.index0 % 4] }} L200 50 L0 50 Z"/><path class="spark-line" pathLength="1" d="{{ sparks[loop.index0 % 4] }}"/></svg>
+        </article>
+{% endfor %}
+{% for s in c.impact %}
+{% set mt = f.metrics[s.id] %}
+        <article class="panel impact reveal" style="--c:{{ 'var(--green)' if s.suffix.startswith('/') else 'var(--amber)' }}">
+          <header class="panel-head"><span>{{ mt.metric }}</span><svg class="ico"><use href="#{{ mt.icon|iref }}"/></svg></header>
+          <p class="stat-num sm">{{ m.data_count(s.value, s.suffix, mt.prefix) }}</p>
+          <p class="stat-label">{{ s.label|plain }}</p>
+{% if s.after %}
+          <div class="ba"><span>before</span><i style="--w:100%"></i><span>after</span><i class="after" style="--w:{{ s.after }}%"></i></div>
+{% elif s.suffix.startswith('/') %}
+          <ul class="segs" aria-hidden="true">{% for k in c.kubestronaut.certs %}<li>{{ k.code }}</li>{% endfor %}</ul>
+{% endif %}
+        </article>
+{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ DESCRIBE -->
+<section class="section" id="describe" data-key="about">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl describe engineer {{ p.first|lower }}</span></p>
+      <h2 class="sec-title">Telco roots, <em><span class="nowrap">cloud-native</span> runtime</em></h2>
+    </header>
+    <div class="describe-grid">
+      <div class="term reveal">
+        <div class="term-bar"><i></i><i></i><i></i><span>describe engineer/{{ p.first|lower }}</span></div>
+        <div class="term-body yaml">
+          <span class="ln"><b class="k">Name:</b>         {{ p.name|slug }}</span>
+          <span class="ln"><b class="k">Namespace:</b>    {{ p.city|slug }}-{{ p.country_code|lower }}</span>
+          <span class="ln"><b class="k">Labels:</b>       role={{ p.title|slug }}</span>
+          <span class="ln">              certified=<b class="g">{{ p.badge|lower }}</b></span>
+          <span class="ln">              roots=telco</span>
+          <span class="ln"><b class="k">Annotations:</b>  focus: openshift, bare-metal, networking</span>
+          <span class="ln"><b class="k">Status:</b>       <b class="g">Running</b></span>
+{% if stat.get('years') %}
+          <span class="ln"><b class="k">Experience:</b>   {{ stat['years'].value }}{{ stat['years'].suffix }} years (Telco → Cloud)</span>
+{% endif %}
+          <span class="ln"><b class="k">Certs:</b>        {{ c.kubestronaut.certs|map(attribute='code')|join(' ') }}</span>
+          <span class="ln">              {% for x in c.certifications %}{{ x.code|replace(' ', '-') }}{{ ' ' if not loop.last }}{% endfor %}</span>
+          <span class="ln"><b class="k">Events:</b>       &lt;see ns/events&gt;</span>
+        </div>
+      </div>
+      <div class="describe-copy reveal" style="--d:1">
+{% for para in c.about %}
+        <p{% if loop.first %} class="big"{% endif %}>{{ para|md }}</p>
+{% endfor %}
+      </div>
+    </div>
+    <h3 class="sub-head"><span>Conditions:</span></h3>
+    <div class="cond-grid" data-stagger>
+{% for cap in c.capabilities %}
+      <article class="cond card glow reveal">
+        <header><span class="cond-type">{{ f.conditions[cap.id].type }}</span><span class="pill ok">True</span></header>
+        <p>{{ cap.text|md }}</p>
+        <footer><svg class="ico"><use href="#{{ cap.icon|iref }}"/></svg>reason: {{ f.conditions[cap.id].reason }}</footer>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ ROLLOUTS / CAREER -->
+{% macro res(resource) -%}
+{% set parts = resource.split('/', 1) %}{{ parts[0] }}/<b>{{ parts[1] if parts|length > 1 else '' }}</b>
+{%- endmacro %}
+{% macro body(e, ro) -%}
+{% if e.get("highlights") %}
+          <div class="chips-stats">{% for h in e.highlights %}<span><b>{{ h.value }}</b> {{ h.label }}</span>{% endfor %}</div>
+{% endif %}
+{% if e.get("groups") %}
+          <div class="rev-groups">
+{% for g in e.groups %}
+            <div class="rev-group">
+              <h4>container: {{ g.name|slug }}</h4>
+              <ul class="log">{% for pt in g.points %}<li>{{ pt|hl }}</li>{% endfor %}</ul>
+            </div>
+{% endfor %}
+          </div>
+{% elif e.get("points") %}
+          <ul class="log">{% for pt in e.points %}<li>{{ pt|hl }}</li>{% endfor %}</ul>
+{% endif %}
+{% if ro.labels %}
+          <ul class="labels">{% for l in ro.labels %}<li>{{ l }}</li>{% endfor %}</ul>
+{% endif %}
+{%- endmacro %}
+<section class="section" id="rollouts" data-key="career">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl rollout history deployment/career</span></p>
+      <h2 class="sec-title">Rollout <em>history</em></h2>
+      <p class="sec-sub">{{ f.revisions|length|words|capitalize }} revisions, zero rollbacks. Each one shipped a new capability to production.</p>
+    </header>
+    <div class="term history reveal">
+      <div class="term-bar"><i></i><i></i><i></i><span>deployment.apps/career</span></div>
+      <div class="term-body">
+        <span class="ln out th">REVISION  CHANGE-CAUSE</span>
+{% for r in f.revisions %}
+{% set e = r.entry %}
+{% if e.kind == 'edu' %}
+        <span class="ln out">{{ "%-10s"|format(r.rev) }}{{ e.degree }} · {{ e.school }}</span>
+{% for x in e.research %}
+        <span class="ln out th">{{ "%-10s"|format("") }}{{ "└─" if loop.last else "├─" }} {{ f.rollouts[x.id].resource }}  {{ x.role }} · {{ x.org }}</span>
+{% endfor %}
+{% elif e.get('current') %}
+        <span class="ln out"><b class="g">{{ "%-10s"|format(r.rev) }}{{ e.role }} · {{ e.org }}  (current)</b></span>
+{% else %}
+        <span class="ln out">{{ "%-10s"|format(r.rev) }}{{ e.role }} · {{ e.org }}</span>
+{% endif %}
+{% endfor %}
+      </div>
+    </div>
+    <ol class="revs">
+{% for e in d.timeline %}
+{% set ro = f.rollouts[e.id] %}
+      <li class="rev{{ ' is-current' if e.get('current') }}">
+        <div class="rev-rail" aria-hidden="true"><span class="rev-node"></span></div>
+        <article class="rev-card card glow reveal">
+          <header class="rev-head">
+            <div class="rev-id"><span>REV</span><b>{{ f.rev_of[e.id] }}</b></div>
+            <div class="rev-title">
+              <p class="rev-res">{{ res(ro.resource) }}</p>
+              <h3>{{ e.role if e.kind == 'job' else e.degree }}</h3>
+            </div>
+{% if e.get('current') %}
+            <span class="pill ok"><span class="pulse"></span>Running</span>
+{% else %}
+            <span class="pill done">{{ 'Succeeded' if e.kind == 'edu' else 'Completed' }}</span>
+{% endif %}
+          </header>
+          <dl class="rev-meta">
+            <div><dt>AGE</dt><dd>{{ e.start }} – {{ e.end }}</dd></div>
+            <div><dt>NODE</dt><dd>{% if e.kind == 'edu' %}{{ e.school }} · {% endif %}{{ e.city|lower }}</dd></div>
+{% if e.kind == 'job' %}
+            <div><dt>ORG</dt><dd>{{ e.org }}</dd></div>
+{% endif %}
+{% if ro.containers %}
+            <div><dt>CONTAINERS</dt><dd>{{ ro.containers }}</dd></div>
+{% endif %}
+          </dl>
+{% if e.kind == 'edu' and e.get('note') %}
+          <p class="rev-note">// {{ e.note }}</p>
+{% endif %}
+{{ body(e, ro) }}
+{% if e.kind == 'edu' and e.research %}
+          <div class="subjobs">
+            <p class="subjobs-title">jobs.batch run during this revision</p>
+{% for x in e.research %}
+{% set rx = f.rollouts[x.id] %}
+            <div class="subjob">
+              <header class="subjob-head"><p class="rev-res">{{ res(rx.resource) }}</p><span class="pill done">Completed</span></header>
+              <h4>{{ x.role }} · {{ x.org }}</h4>
+              <dl class="rev-meta"><div><dt>AGE</dt><dd>{{ x.start }} – {{ x.end }}</dd></div><div><dt>NODE</dt><dd>{{ x.city|lower }}</dd></div></dl>
+{{ body(x, rx) }}
+            </div>
+{% endfor %}
+          </div>
+{% endif %}
+        </article>
+      </li>
+{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ WORKLOADS / SKILLS -->
+{% set node_name = {"platform": "platforms", "automation": "bare-metal", "net": "network", "cicd": "ci-cd", "obs": "observability", "lang": "languages", "os": "os"} %}
+<section class="section" id="workloads" data-key="skills">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl get pods -A -o wide</span></p>
+      <h2 class="sec-title">Workloads on <em>this cluster</em></h2>
+      <p class="sec-sub">One control plane, {{ c.skills|length|words }} worker nodes. Every pod is a tool I run in production.</p>
+    </header>
+    <div class="nodes" data-stagger>
+      <article class="node node-cp card reveal">
+        <header class="node-head">
+          <span class="node-ico cp"><svg class="ico"><use href="#b-kubernetes"/></svg></span>
+          <div><p class="node-name">control-plane</p><p class="node-role">Kubernetes · OpenShift</p></div>
+          <span class="pill ok">Ready</span>
+        </header>
+        <ul class="cp-list">
+          <li><span>etcd</span><b class="g">healthy</b></li>
+          <li><span>kube-apiserver</span><b class="g">healthy</b></li>
+          <li><span>kube-scheduler</span><b class="g">healthy</b></li>
+          <li><span>curiosity-controller</span><b class="g">leader</b></li>
+        </ul>
+      </article>
+{% for cat in c.skills %}
+      <article class="node card glow reveal">
+        <header class="node-head">
+          <span class="node-ico"><svg class="ico"><use href="#{{ cat.icon|iref }}"/></svg></span>
+          <div><p class="node-name">node/{{ node_name.get(cat.id, cat.id) }}</p><p class="node-role">{{ cat.name }}</p></div>
+          <span class="pods-count">{{ cat['items']|length }}/{{ cat['items']|length }}</span>
+        </header>
+        <ul class="pods">
+{% for it in cat['items'] %}
+          <li{% if it.get('color') %} style="--c:{{ it.color }}"{% endif %}>{% if it.get('icon') %}<svg class="ico"><use href="#{{ it.icon|iref }}"/></svg>{% endif %}{{ it.name }}<i></i></li>
+{% endfor %}
+        </ul>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ CERTS -->
+{% set kshort = {"CKA": "admin", "CKAD": "developer", "CKS": "security", "KCNA": "associate", "KCSA": "sec. associate"} %}
+{% set kn = c.kubestronaut.certs|length %}
+<section class="section" id="certs" data-key="certs">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl get csr -o wide</span></p>
+      <h2 class="sec-title">Certificates: <em>Approved, Issued</em></h2>
+      <p class="sec-sub">The full chain of trust lives on Credly &amp; LinkedIn.</p>
+    </header>
+    <div class="cert-feature card reveal">
+      <div class="chain" aria-hidden="true">
+        <div class="chain-root"><svg class="ico"><use href="#b-kubernetes"/></svg><b>{{ p.badge }}</b><span>CN={{ p.badge }} · O=CNCF</span></div>
+        <svg class="chain-lines" viewBox="0 0 500 70" preserveAspectRatio="none">
+{% for k in c.kubestronaut.certs %}
+{% set x = ((loop.index0 + 0.5) * 500 / kn)|round(1) %}
+          <path pathLength="1" d="M250 0 C250 35 {{ x }} 35 {{ x }} 70"/>
+{% endfor %}
+        </svg>
+        <ul class="chain-leaves" style="grid-template-columns: repeat({{ kn }}, 1fr)">
+{% for k in c.kubestronaut.certs %}
+          <li><b>{{ k.code }}</b><span>{{ kshort.get(k.code, '') }}</span></li>
+{% endfor %}
+        </ul>
+      </div>
+      <div class="x509">
+        <p class="x509-eyebrow"><svg class="ico"><use href="#b-cncf"/></svg>{{ c.kubestronaut.issuer }}</p>
+        <h3>{{ p.badge }}</h3>
+        <div class="term-body yaml">
+          <span class="ln"><b class="k">Subject:</b>    CN={{ p.badge }}, O=CNCF</span>
+          <span class="ln"><b class="k">Issuer:</b>     {{ c.kubestronaut.issuer.split('·')[-1]|trim }}</span>
+          <span class="ln"><b class="k">Condition:</b>  <b class="g">Approved, Issued</b></span>
+          <span class="ln"><b class="k">Requires:</b>   all {{ kn }} Kubernetes certs at once</span>
+        </div>
+        <ul class="k-list">{% for k in c.kubestronaut.certs %}<li><span>{{ k.code }}</span>{{ k.name }}</li>{% endfor %}</ul>
+        <a class="btn btn-ghost btn-sm" data-link="credly" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-credly"/></svg>Verify on Credly<svg class="ico"><use href="#i-arrow-up-right"/></svg></a>
+      </div>
+    </div>
+    <div class="cert-grid" data-stagger>
+{% for x in c.certifications %}
+      <article class="cert card glow reveal" style="--c:{{ x.color }}">
+        <header><span class="cert-logo"><svg class="ico"><use href="#{{ x.icon|iref }}"/></svg></span><span class="pill ok">Approved, Issued</span></header>
+        <p class="cert-cn">CN={{ x.name }}{% if ' ' not in x.code %} ({{ x.code }}){% endif %}</p>
+        <p class="cert-issuer">Issuer: {{ x.issuer }}{% if x.get('note') %} · {{ x.note }}{% endif %}</p>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ EVENTS / AWARDS -->
+{% set ecol = {"Spotlight": "var(--cyan)", "Appreciate": "var(--violet)", "Applaud": "var(--amber)", "Celebrate": "var(--amber)", "Business": "var(--green)"} %}
+<section class="section" id="events" data-key="awards">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl get events --field-selector reason=Award</span></p>
+      <h2 class="sec-title">Recognition <em>events</em></h2>
+      <p class="sec-sub">Not every signal is technical: these came from delivering under pressure, empathy, coordination and showing up for the crew.</p>
+      <ul class="labels"><li>count={{ d.award_total }}</li><li>individual={{ d.award_indiv }}</li><li>team={{ d.award_team }}</li>{% if d.featured %}<li>quarterly-winner=1</li>{% endif %}</ul>
+    </header>
+    <div class="events term reveal">
+      <div class="term-bar"><i></i><i></i><i></i><span>events · namespace=career · {{ d.award_total }} items</span></div>
+      <div class="ev-row ev-th" aria-hidden="true"><span>TYPE</span><span>REASON</span><span>OBJECT</span><span>MESSAGE</span></div>
+{% for a in d.awards %}
+      <article class="ev-row ev{{ ' ev-win' if a.get('featured') }}">
+        <span class="ev-type"><span class="ev-ico" style="--c:{{ ecol.get(a.program, 'var(--cyan)') }}"><svg class="ico"><use href="#{{ a.icon|iref }}"/></svg></span>{{ 'Winner' if a.get('featured') else 'Normal' }}</span>
+        <h3 class="ev-reason">{{ a.name|replace(' ', '') }}{% if a.get('category') %}<small>({{ a.category }})</small>{% endif %}</h3>
+        <span class="ev-obj{{ ' team' if a.get('team') }}">{{ 'team/' ~ p.first|lower ~ '+crew' if a.get('team') else 'engineer/' ~ p.first|lower }}</span>
+        <p class="ev-msg">{{ a.reason|md }}</p>
+      </article>
+{% endfor %}
+    </div>
+    <p class="more reveal" data-link-wrap><a data-link="linkedin" href="#" target="_blank" rel="noopener">kubectl get events --all → also on LinkedIn <svg class="ico"><use href="#i-arrow-up-right"/></svg></a></p>
+  </div>
+</section>
+
+<!-- ================================================================ CRONJOBS / HOBBIES -->
+{% set ccol = ["var(--cyan)", "var(--green)", "var(--violet)", "var(--amber)"] %}
+<section class="section" id="cronjobs" data-key="hobbies">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="cmd"><span class="type-on">kubectl get cronjobs -n off-duty</span></p>
+      <h2 class="sec-title">Off-duty <em>cronjobs</em></h2>
+      <p class="sec-sub">Scheduled side processes that keep the main thread happy.</p>
+    </header>
+    <div class="cron-grid">
+{% for h in c.hobbies if h.get('photos') %}
+{% set cj = f.cronjobs[h.id] %}
+      <a class="cron cron-photo card reveal" href="gallery.html" target="_blank" rel="noopener" data-photo-card>
+        <div class="photo-stage" aria-hidden="true">
+          <p class="stage-cmd">$ kubectl logs {{ cj.resource }} --random --tail=4</p>
+          <div class="photo-stack"></div>
+        </div>
+        <div class="cron-body">
+          <header class="cron-head">
+            <span class="cron-ico" style="--c:var(--amber)"><svg class="ico"><use href="#{{ h.icon|iref }}"/></svg></span>
+            <div><p class="cron-name">{{ cj.resource }}</p><p class="cron-sched">SCHEDULE <b>"{{ cj.schedule }}"</b></p></div>
+            <span class="pill ok">Active</span>
+          </header>
+          <h3>{{ h.name }}</h3>
+          <p>{{ h.text }}</p>
+          <span class="hint hint-hover">› hover to tail a few random frames</span>
+          <span class="hint hint-touch">› a few random frames from the log</span>
+          <span class="cron-cta">open photo log <svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+        </div>
+      </a>
+{% endfor %}
+{% for h in c.hobbies if not h.get('photos') %}
+{% set cj = f.cronjobs[h.id] %}
+      <article class="cron card glow reveal"{% if d.space.hobbies[h.id].anim %} data-anim="{{ d.space.hobbies[h.id].anim }}"{% endif %}>
+        <header class="cron-head">
+          <span class="cron-ico" style="--c:{{ ccol[loop.index0 % 4] }}"><svg class="ico"><use href="#{{ h.icon|iref }}"/></svg></span>
+          <div><p class="cron-name">{{ cj.resource }}</p><p class="cron-sched">SCHEDULE <b>"{{ cj.schedule }}"</b></p></div>
+        </header>
+        <h3>{{ h.name }}</h3>
+        <p>{{ h.text }}</p>
+      </article>
+{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ EXEC / CONTACT -->
+<section class="section" id="exec" data-key="contact">
+  <div class="container">
+    <div class="term exec reveal">
+      <div class="term-bar"><i></i><i></i><i></i><span>kubectl exec -it {{ p.first|lower }}</span></div>
+      <div class="exec-body">
+        <p class="exec-cmd"><span class="type-on">kubectl exec -it {{ p.first|lower }} -- /bin/contact</span></p>
+        <p class="exec-out">Defaulted container "{{ p.first|lower }}" out of: {{ p.first|lower }}, coffee (sidecar)</p>
+        <h2 class="sec-title">Let's open a <em>session.</em></h2>
+        <p class="sec-sub">Cloud platforms, bare-metal automation, Kubernetes networking: always happy to talk shop.</p>
+        <div class="email-row">
+          <a class="email" data-link="email" href="#exec"><svg class="ico"><use href="#i-mail"/></svg><span data-email-text>Send me an email</span></a>
+          <button class="copy-btn" type="button" data-copy-email aria-label="Copy email address"><svg class="ico ico-copy"><use href="#i-copy"/></svg><svg class="ico ico-done"><use href="#i-check"/></svg></button>
+        </div>
+        <div class="exec-links">
+          <a class="btn btn-ghost" data-link="linkedin" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-linkedin"/></svg>LinkedIn</a>
+          <a class="btn btn-ghost" data-link="credly" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#b-credly"/></svg>Credly</a>
+          <a class="btn btn-primary" data-link="resume" href="{{ root }}{{ c.links.resume }}" download><svg class="ico"><use href="#i-download"/></svg>Résumé</a>
+        </div>
+        <p class="exec-loc"><svg class="ico"><use href="#i-map-pin"/></svg>node: {{ p.city|lower }}, {{ p.country|lower }} · tz: {{ p.timezone }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p><span class="g">$</span> exit 0 <span class="sep">·</span> © <span data-year>{{ year }}</span> {{ p.name }}</p>
+    <a class="to-top" href="#top"><svg class="ico"><use href="#i-arrow-up"/></svg>back to top</a>
+  </div>
+</footer>
+</body>
+</html>
